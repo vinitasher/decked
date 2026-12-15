@@ -1,7 +1,10 @@
 # Capacitor wrapper readiness guide
 
-Status: evaluation guide only. This document does not add native projects or change the PWA. Re-check linked vendor requirements before starting a pilot;
-Capacitor and store policies change independently of this repository.
+Status: implemented. The Capacitor iOS and Android projects now live in
+`ios/` and `android/`; see [mobile-release.md](mobile-release.md) for the
+build and release runbook and [PRDs/mobile-app-launch.md](../PRDs/mobile-app-launch.md)
+for scope. This guide is kept as background. Sections 2 and 4 describe the
+repository before the wrapper was added.
 
 ## 1. What Capacitor would add
 

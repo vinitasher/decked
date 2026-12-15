@@ -75,9 +75,9 @@ test('app.js handles quota-exceeded responses with an upgrade notice', () => {
   assert.match(app, /quotaBody\.code === 'quota_exceeded'\) this\.showQuotaNotice\('cards'\)/);
   assert.match(app, /quotaBody\.code === 'quota_exceeded'\) this\.showQuotaNotice\('wiki'\)/);
   assert.match(app, /body\.code === 'quota_exceeded'\) this\.showQuotaNotice\('sandbox'\)/);
-  assert.match(app, /Daily card limit reached — <button[^>]*>Upgrade to Pro<\/button> for unlimited cards\./);
-  assert.match(app, /Daily wiki limit reached — <button[^>]*>Upgrade to Pro<\/button> for unlimited entries\./);
-  assert.match(app, /Daily generated-experiment limit reached — <button[^>]*>Upgrade to Pro<\/button> for unlimited generated experiments\./);
+  assert.match(app, /Daily card limit reached — \$\{upgradeButton\('Upgrade to Pro'\)\} for unlimited cards\./);
+  assert.match(app, /Daily wiki limit reached — \$\{upgradeButton\('Upgrade to Pro'\)\} for unlimited entries\./);
+  assert.match(app, /Daily generated-experiment limit reached — \$\{upgradeButton\('Upgrade to Pro'\)\} for unlimited generated experiments\./);
 });
 
 test('app.js wires sign-in, sign-out, and the checkout flow', () => {

@@ -29,9 +29,16 @@ and the Stripe webhook stores the entitlement in KV.
    - `https://decked.pages.dev`
    - `http://localhost:3000`
    - `http://127.0.0.1:3000`
+   - `com.vinitasher.decked://auth-callback` (the iOS and Android apps)
 
    The app returns to the origin where sign-in started, so both the deployed
-   site and local GitHub development logins need to be allow-listed.
+   site and local GitHub development logins need to be allow-listed. The
+   mobile apps open GitHub sign-in in the system browser and return through
+   the app's custom URL scheme; see [mobile-release.md](mobile-release.md).
+5. Copy the `service_role` key from **Project Settings → API** into the
+   `SUPABASE_SERVICE_ROLE_KEY` secret. Only `/api/account` uses it, to delete
+   the auth user when someone deletes their account. Never expose it to the
+   client.
 
 No tables are needed. Accounts exist purely so Pro can be attached to a
 stable identity; entitlements live in Cloudflare KV.
@@ -59,6 +66,7 @@ stable identity; entitlements live in Cloudflare KV.
 | `STRIPE_WEBHOOK_SECRET` | `whsec_...` | **yes** |
 | `STRIPE_PRICE_ID` | `price_...` | no |
 | `SANDBOX_PREWARM_TOKEN` | shared bearer token for maintenance prewarming | **yes** |
+| `SUPABASE_SERVICE_ROLE_KEY` | `service_role` key, used only by in-app account deletion | **yes** |
 
 Saving environment variables triggers a redeploy.
 

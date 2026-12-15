@@ -800,6 +800,25 @@ Chrome DevTools > Lighthouse > Progressive Web App — should score 100% on
 installability checks (valid manifest, registered service worker, HTTPS,
 icons at required sizes).
 
+## Mobile apps (iOS and Android)
+
+The same app ships as iOS and Android store apps built with
+[Capacitor](https://capacitorjs.com). The UI is bundled into the app and
+calls the production API at `https://decked.pages.dev`. The apps show no ads
+and no purchase flow; Pro bought on the web unlocks after GitHub sign-in.
+
+Prerequisites: Node 24+, Xcode 26+ (iOS), Android Studio (Android).
+
+```sh
+npm install
+npm run cap:sync      # build .native-dist/ and copy it into ios/ and android/
+npm run cap:ios       # open Xcode
+npm run cap:android   # open Android Studio
+```
+
+Signing, store listings, and the owner checklist are in
+[docs/mobile-release.md](docs/mobile-release.md).
+
 ## Visual verification
 
 The dashboard and study surfaces use the same responsive visual system across

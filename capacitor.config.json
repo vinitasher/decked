@@ -1,0 +1,13 @@
+{
+  "appId": "com.vinitasher.decked",
+  "appName": "Decked",
+  "webDir": ".native-dist",
+  "backgroundColor": "#f5f7fa",
+  "ios": {
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
