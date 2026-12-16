@@ -238,6 +238,18 @@ function parseExclusions(searchParams) {
    key) plus one entry per failed provider attempt. Readable with
    `bash /home/pi/bin/decked-logs`. Tolerates a missing binding so preview
    environments without GEN_LOG keep working. */
+/* The provider's machine-readable error type ("authentication_error",
+   "MissingSessionID"), never its free-text message. */
+export function providerErrorType(text) {
+  try {
+    const parsed = JSON.parse(text);
+    const type = parsed?.error?.type ?? parsed?.type;
+    return typeof type === 'string' ? type.slice(0, 60) : null;
+  } catch {
+    return null;
+  }
+}
+
 function logEntry(context, entry) {
   const { env } = context;
   if (!env.GEN_LOG) return;
@@ -405,6 +417,9 @@ export async function onRequest(context) {
     let card;
     let lastError = new Error('Card generation provider is temporarily unavailable');
     const sessionId = newOpencodeSessionId();
+    // Last provider rejection (model, HTTP status, error type), returned with a
+    // failed request so an outage can be diagnosed from the browser.
+    let providerFailure = null;
 
     for (let attempt = 0; attempt < models.length; attempt++) {
       const attemptCorrect = selectCorrectLetter(context.random);
@@ -455,9 +470,16 @@ export async function onRequest(context) {
       logEntry(context, {
         event: 'attempt_failed', topic, difficulty,
         attempt: attempt + 1, model: models[attempt],
-        status: aiResponse.status, ms: Date.now() - startedAt
+        status: aiResponse.status, type: providerErrorType(providerError),
+        ms: Date.now() - startedAt
       });
+      providerFailure = {
+        model: models[attempt],
+        status: aiResponse.status,
+        type: providerErrorType(providerError)
+      };
       lastError = new Error('Card generation provider is temporarily unavailable');
+      lastError.provider = providerFailure;
       if (attempt + 1 < models.length && aiResponse.status >= 500) {
         await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
       }
@@ -492,7 +514,8 @@ export async function onRequest(context) {
       headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }
     });
   } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), {
+    const body = err.provider ? { error: err.message, provider: err.provider } : { error: err.message };
+    return new Response(JSON.stringify(body), {
       status: 500,
       headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }
     });
