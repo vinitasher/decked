@@ -811,7 +811,10 @@ test('provider failure leaves the stored pool unchanged', async () => {
   const originalFetch = globalThis.fetch;
   const storedPool = JSON.stringify({ cards: [card] });
   let cacheWrites = 0;
-  globalThis.fetch = async () => new Response('unavailable', { status: 500 });
+  globalThis.fetch = async () => Response.json(
+    { error: { type: 'authentication_error', message: 'Invalid credential' } },
+    { status: 401 }
+  );
 
   try {
     // Act
@@ -830,6 +833,10 @@ test('provider failure leaves the stored pool unchanged', async () => {
     // Assert
     assert.equal(response.status, 500);
     assert.equal(body.error, 'Card generation provider is temporarily unavailable');
+    // The response names the last rejection's status and type, not its text.
+    assert.deepEqual(body.provider, {
+      model: 'deepseek-v4.1-flash', status: 401, type: 'authentication_error'
+    });
     assert.equal(cacheWrites, 0);
   } finally {
     globalThis.fetch = originalFetch;
