@@ -1316,12 +1316,38 @@ const APP = {
     const ranked = this._rankedSessionTopics();
     const plan = [];
     const used = new Set();
-    const add = (topic, difficulty) => {
+    const add = (topic, difficulty, role) => {
       const key = topic + ':' + difficulty;
       if (used.has(key)) return;
       used.add(key);
-      plan.push({ topic, difficulty });
+      plan.push(role ? { topic, difficulty, role } : { topic, difficulty });
     };
+    const path = this._learningPathGroups(ranked);
+    if (path) {
+      // Learning path order: introduce a few new concepts whose foundations
+      // are understood, continue concepts in progress (then consolidate them
+      // one level easier), and only then reach for more new, known, or
+      // not-yet-ready concepts to fill the session.
+      const ordered = [
+        ...path.introduce.map(item => [item, 'new']),
+        ...path.learning.map(item => [item, 'learning'])
+      ];
+      for (const [item, role] of ordered) {
+        if (plan.length >= requested) break;
+        add(item.topic, item.difficulty, role);
+      }
+      for (const item of path.learning) {
+        for (let difficulty = item.difficulty - 1; difficulty >= 1 && plan.length < requested; difficulty--) {
+          add(item.topic, difficulty, 'learning');
+        }
+      }
+      for (const [items, role] of [[path.ready, 'new'], [path.known, 'known'], [path.later, 'stretch']]) {
+        for (const item of items) {
+          if (plan.length >= requested) break;
+          add(item.topic, item.difficulty, role);
+        }
+      }
+    }
     for (const item of ranked) {
       if (plan.length >= requested) break;
       add(item.topic, item.difficulty);
@@ -1356,6 +1382,101 @@ const APP = {
     return order;
   },
 
+  /* ——— Adaptive learning path (js/learning-path.js) ——— */
+
+  _learningPathAvailable() {
+    return typeof classifyLearningPath === 'function' && typeof TOPIC_CATALOG !== 'undefined';
+  },
+
+  /* Every catalog concept's path state: known, learning, ready or later. */
+  _learningPath() {
+    if (!this._learningPathAvailable()) return null;
+    const scores = this.profile?.topicScores || {};
+    return classifyLearningPath(
+      Object.keys(TOPIC_CATALOG),
+      topic => TOPIC_CATALOG[topic]?.prerequisites || [],
+      topic => (Object.prototype.hasOwnProperty.call(scores, topic) ? scores[topic] : undefined)
+    );
+  },
+
+  _topicTopoRankFn() {
+    const rank = new Map(this._topicTopoOrder().map((topic, index) => [topic, index]));
+    return topic => rank.get(topic) ?? rank.size;
+  },
+
+  /* A learner is struggling when a concept in progress has recent accuracy
+     under the path's threshold; the path then introduces fewer new concepts. */
+  _isStrugglingOnPath(classification) {
+    return Object.entries(classification).some(([topic, entry]) => {
+      if (entry.state !== 'learning') return false;
+      const recent = this._topicRecentAccuracy(topic);
+      return recent !== null && recent < LEARNING_PATH.STRUGGLING_ACCURACY;
+    });
+  },
+
+  _learningPathGroups(ranked) {
+    const classification = this._learningPath();
+    if (!classification) return null;
+    const quota = newConceptQuota(this._isStrugglingOnPath(classification));
+    return groupByLearningPath(ranked, classification, this._topicTopoRankFn(), quota);
+  },
+
+  /* Path order for existing cards (free plan): new concepts within the
+     quota, concepts in progress, other ready concepts, known concepts, then
+     concepts whose foundations are missing; lowest mastery first within a
+     group, and at most two cards per concept before any concept repeats. */
+  _orderPoolByLearningPath(pool) {
+    const byScore = (a, b) => this.getTopicScore(a.topic) - this.getTopicScore(b.topic);
+    const classification = this._learningPath();
+    if (!classification) return pool.slice().sort(byScore);
+    const topics = [...new Set(pool.map(card => card.topic))].map(topic => ({ topic }));
+    const quota = newConceptQuota(this._isStrugglingOnPath(classification));
+    const groups = groupByLearningPath(topics, classification, this._topicTopoRankFn(), quota);
+    const order = [...groups.introduce, ...groups.learning, ...groups.ready, ...groups.known, ...groups.later]
+      .map(item => item.topic);
+    const roles = new Map([
+      ...groups.introduce.map(item => [item.topic, 'new']),
+      ...groups.ready.map(item => [item.topic, 'new'])
+    ]);
+    const rank = new Map(order.map((topic, index) => [topic, index]));
+    const sorted = pool.slice().sort((a, b) =>
+      (rank.get(a.topic) ?? order.length) - (rank.get(b.topic) ?? order.length) || byScore(a, b));
+    const first = [];
+    const rest = [];
+    const perTopic = {};
+    for (const card of sorted) {
+      perTopic[card.topic] = (perTopic[card.topic] || 0) + 1;
+      const tagged = roles.has(card.topic) ? { ...card, pathRole: roles.get(card.topic) } : card;
+      (perTopic[card.topic] <= 2 ? first : rest).push(tagged);
+    }
+    return [...first, ...rest];
+  },
+
+  /* One card from a known concept that is not yet due, the one the learner
+     is most likely to have started forgetting. */
+  _refresherCard(session = []) {
+    const classification = this._learningPath();
+    if (!classification) return null;
+    const now = Date.now();
+    const inSession = new Set(session.map(card => card.id));
+    const candidates = [];
+    for (const [id, record] of Object.entries(this.profile?.cardHistory || {})) {
+      if (!record || typeof record !== 'object' || inSession.has(id)) continue;
+      const card = this._resolveCardContent(id);
+      if (!card || classification[card.topic]?.state !== 'known') continue;
+      candidates.push({ card, recall: this._predictedRecall(record, now) });
+    }
+    candidates.sort((a, b) => a.recall - b.recall);
+    const pick = candidates.find(entry => !this._isDuplicateScenario(entry.card.scenario, session));
+    return pick ? { ...pick.card, review: true, refresher: true } : null;
+  },
+
+  _knownTopicCount() {
+    const classification = this._learningPath();
+    if (!classification) return 0;
+    return Object.values(classification).filter(entry => entry.state === 'known').length;
+  },
+
   _bundledPracticeCards() {
     return [...SEED_CARDS, ...(typeof FREE_CARDS === 'undefined' ? [] : FREE_CARDS)];
   },
@@ -1377,18 +1498,25 @@ const APP = {
     // Due reviews are served first, resolved from their stored content directly
     // (bypassing the seen-fingerprint ledger). Within a single session, cards
     // must still be fingerprint-distinct.
+    // Due reviews may fill at most half the session (learning path rule), so a
+    // review backlog never stops new concepts; overflow stays due.
+    const reviewCap = this._learningPathAvailable() ? reviewSlotCap(requested) : requested;
     for (const card of this._dueReviewCards(requested)) {
-      if (session.length >= requested) break;
+      if (session.length >= reviewCap) break;
       if (this._isDuplicateScenario(card.scenario, session)) continue;
       session.push(card);
+    }
+    // With nothing due, a full session still revisits one known concept.
+    if (this._learningPathAvailable() && wantsRefresher(requested, session.length, this._knownTopicCount())) {
+      const refresher = this._refresherCard(session);
+      if (refresher) session.push(refresher);
     }
     const dueCount = session.length;
     // Preserve due reviews first, then fill every remaining requested slot.
     const freshBudget = Math.max(0, requested - dueCount);
     const mixShortfall = false;
     if (currentPlan !== 'pro') {
-      const pool = this._existingPracticeCards().sort((a, b) =>
-        this.getTopicScore(a.topic) - this.getTopicScore(b.topic));
+      const pool = this._orderPoolByLearningPath(this._existingPracticeCards());
       for (const card of pool) {
         if (session.length >= requested) break;
         if (!this._isDuplicateScenario(card.scenario, session)) session.push(card);
@@ -1415,7 +1543,7 @@ const APP = {
           if (!card) continue;
           if (this._isDuplicateScenario(card.scenario, session)) continue;
           if (card.topic !== item.topic) continue;
-          session.push(card);
+          session.push(item.role === 'new' ? { ...card, pathRole: 'new' } : card);
         }
       }
     }
@@ -1497,6 +1625,15 @@ const APP = {
     }
   },
 
+  /* Counter suffix telling the learner why this card is in the session. */
+  _sessionCardTag(card) {
+    if (card.retry) return ' · retry';
+    if (card.refresher) return ' · refresher';
+    if (card.review) return ' · review';
+    if (card.pathRole === 'new') return ' · new concept';
+    return '';
+  },
+
   showCard() {
     if (!this._canPractice()) { this.endSession(); return; }
     if (this._advanceTimer) {
@@ -1518,7 +1655,7 @@ const APP = {
     this._assisted = false;
 
     document.getElementById('card-counter').textContent =
-      `${this.sessionIndex + 1} / ${this.sessionCards.length}${card.retry ? ' · retry' : ''}`;
+      `${this.sessionIndex + 1} / ${this.sessionCards.length}${this._sessionCardTag(card)}`;
 
     document.getElementById('card-topic').textContent =
       TOPIC_CATALOG[card.topic]?.label || card.topic;
@@ -2262,6 +2399,21 @@ const APP = {
     return recommendNextConcept(this._orderedMapTopics(), game.stars, prerequisites);
   },
 
+  /* One line for the Play home: where the learner is on the path and which
+     concepts practice will introduce next. */
+  learningPathSummaryText() {
+    const classification = this._learningPath();
+    if (!classification) return '';
+    const { counts, upNext } = learningPathSummary(classification, this._topicTopoRankFn());
+    const label = topic => TOPIC_CATALOG[topic]?.label || topic;
+    const total = counts.known + counts.learning + counts.ready + counts.later;
+    const parts = [`${counts.known}/${total} known`, `${counts.learning} learning`];
+    const next = upNext.length
+      ? `Next new: ${upNext.map(label).join(', ')}`
+      : (counts.later ? 'Firm up what you are learning to unlock new concepts' : 'Every concept is under way');
+    return `Your path: ${parts.join(' · ')}. ${next}.`;
+  },
+
   /* The single home action: due reviews first, then today's first unfinished
      quest, then the recommended concept. */
   play() {
@@ -2312,6 +2464,8 @@ const APP = {
       rematchButton.textContent = `🔁 Rematch (${count})`;
       rematchButton.classList[count ? 'remove' : 'add']('hidden');
     }
+    const pathEl = document.getElementById('game-path-summary');
+    if (pathEl) pathEl.textContent = this.learningPathSummaryText();
     const recommended = this.recommendedConcept();
     const nextEl = document.getElementById('game-next-concept');
     if (nextEl) {

@@ -6,6 +6,7 @@ import test from 'node:test';
 const cardsSource = await readFile(new URL('../js/cards.js', import.meta.url), 'utf8');
 const srsSource = await readFile(new URL('../js/srs.js', import.meta.url), 'utf8');
 const appSource = await readFile(new URL('../js/app.js', import.meta.url), 'utf8');
+const learningPathSource = await readFile(new URL('../js/learning-path.js', import.meta.url), 'utf8');
 
 function makeClassList(initial = []) {
   const values = new Set(initial);
@@ -71,6 +72,7 @@ globalThis.SEED_CARDS = SEED_CARDS;
 globalThis.normalizeCardPrerequisites = normalizeCardPrerequisites;
 ${srsSource}
 globalThis.SRS = SRS;
+${learningPathSource}
 ${appSource}
 globalThis.normalizeProfileDataForTest = normalizeProfileData;
 globalThis.appForTest = APP; currentPlan = 'pro';`, context);
@@ -297,12 +299,14 @@ test('when due cards exceed the requested count, the oldest are served first', a
     return newCandidate(`new-${calls}`, `Fresh scenario ${calls}`, topic);
   };
 
-  const { cards } = await app._generateSessionCards(2);
+  const { cards } = await app._generateSessionCards(4);
 
-  assert.equal(cards.length, 2);
+  // Reviews fill at most half the session; the most at-risk come first.
+  assert.equal(cards.length, 4);
   assert.equal(cards[0].id, 'gen-oldest');
   assert.equal(cards[1].id, 'gen-middle');
-  assert.equal(calls, 0);
+  assert.equal(cards.slice(2).some(card => card.review), false);
+  assert.equal(calls, 2);
 });
 
 test('due reviews are ordered by predicted-recall risk, not recency alone', async () => {

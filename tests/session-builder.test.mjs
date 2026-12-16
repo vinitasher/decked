@@ -6,6 +6,7 @@ import test from 'node:test';
 const cardsSource = await readFile(new URL('../js/cards.js', import.meta.url), 'utf8');
 const freeCardsSource = await readFile(new URL('../js/free-cards.js', import.meta.url), 'utf8');
 const appSource = await readFile(new URL('../js/app.js', import.meta.url), 'utf8');
+const learningPathSource = await readFile(new URL('../js/learning-path.js', import.meta.url), 'utf8');
 
 function makeClassList(initial = []) {
   const values = new Set(initial);
@@ -66,6 +67,7 @@ ${freeCardsSource}
 globalThis.TOPIC_CATALOG = TOPIC_CATALOG;
 globalThis.SEED_CARDS = SEED_CARDS;
 globalThis.normalizeCardPrerequisites = normalizeCardPrerequisites;
+${learningPathSource}
 ${appSource}
 globalThis.normalizeProfileDataForTest = normalizeProfileData;
 globalThis.appForTest = APP; currentPlan = 'pro';`, context);
@@ -225,13 +227,14 @@ test('due reviews limit the fresh budget of a session', async () => {
 
   const { cards, mixShortfall } = await app._generateSessionCards(8);
 
-  assert.equal(cards.length, 8); // 5 due + 3 fresh fills the session
+  assert.equal(cards.length, 8); // reviews capped at half: 4 due + 4 fresh
   assert.equal(mixShortfall, false);
-  assert.equal(cards.slice(0, 5).every(card => card.review), true);
-  assert.equal(calls, 3);
+  assert.equal(cards.slice(0, 4).every(card => card.review), true);
+  assert.equal(cards.slice(4).some(card => card.review), false);
+  assert.equal(calls, 4);
 });
 
-test('a session saturated with due reviews serves no fresh cards', async () => {
+test('a review backlog fills at most half a session so new learning continues', async () => {
   seedRandom(0);
   const app = freshApp();
   for (let i = 0; i < 8; i++) {
@@ -252,8 +255,10 @@ test('a session saturated with due reviews serves no fresh cards', async () => {
   const { cards } = await app._generateSessionCards(8);
 
   assert.equal(cards.length, 8);
-  assert.equal(cards.every(card => card.review), true);
-  assert.equal(calls, 0);
+  assert.equal(cards.filter(card => card.review).length, 4);
+  assert.equal(calls, 4);
+  // The overflow stays due for the next session.
+  assert.equal(app._dueReviewCount(), 8);
 });
 
 test('a new user starts sessions at the easiest difficulty', async () => {
@@ -315,7 +320,8 @@ test('within a difficulty tier, prerequisite topics are served before dependents
   const plan = app._buildSessionPlan(10);
   const topo = app._topicTopoOrder();
   const topoRank = new Map(topo.map((topic, index) => [topic, index]));
-  assert.ok(topoRank.get(plan[0].topic) > topoRank.get(plan[1].topic),
+  const planTopics = plan.map(item => item.topic);
+  assert.ok(planTopics.indexOf('caching') < planTopics.indexOf('api-design'),
     'the adaptive plan should rank a dependent before its prerequisite');
 
   const { cards } = await app._generateSessionCards(20);
