@@ -58,11 +58,27 @@ earned-level ceiling caps fresh difficulty, and accuracy pacing aims for 60-80%.
 Free sessions (existing cards only) use the same order, with at most two cards
 per concept before any concept repeats.
 
+Cards are checked too, not only their topic. A card's Know first list holds
+the prerequisites of every option (for example TTL expiry, stale reads and
+in-memory storage on a feed caching card). A concept is met when the learner:
+understands it as a catalog topic (the rule above), has read its explanation or
+concept page, or has answered a card that relied on it (the explanation
+introduced it). An auto-session serves a card only if it brings at most 2 unmet
+concepts. Cards with more are held back and only fill a session that cannot be
+completed otherwise, fewest unmet concepts first. Due reviews are never held
+back, because the learner has seen them.
+
+Vinit reported the case that prompted this: a feed caching card whose options
+relied on Memcached TTLs and a Hazelcast data grid was shown before they had
+covered either.
+
 The learner can see the path:
 
 - The Play home shows "Your path: N/29 known · N learning. Next new: …".
 - The card counter tags why a card is there: new concept, review, refresher,
   or retry.
+- The Know first line splits into concepts already met and "New to you"
+  concepts, each linking to its explanation.
 
 ## Use cases
 
@@ -92,6 +108,7 @@ The learner can see the path:
 | Most of a session that due reviews may fill | 50% | `REVIEW_SHARE_MAX` |
 | Refresher when nothing is due | 1 card, sessions of 6+ | `REFRESHER_MIN_SESSION` |
 | Prerequisite understood | 2+ cards at 60%+ mastery, or known | `PREREQ_CARDS`, `PREREQ_SCORE` |
+| Unmet concepts one card may bring | 2 | `NEW_CONCEPTS_PER_CARD` |
 
 All live in `LEARNING_PATH` in `js/learning-path.js`.
 

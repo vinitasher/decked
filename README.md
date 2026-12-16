@@ -186,6 +186,12 @@ decision-based practice with adaptive difficulty.
   nothing is locked. The Play home shows "Your path" with the next new
   concepts, and the card counter tags each card as new concept, review,
   refresher or retry.
+- Concept-level gating: a card's Know first list (every option's
+  prerequisites) is checked against the concepts you have met (understood
+  topics, explanations you read, cards you answered). Auto-sessions serve cards
+  that bring at most 2 unmet concepts; cards with more are held back unless
+  nothing else can fill the session. The card marks unmet concepts as "New to
+  you".
 - Review mix: scheduled reviews come first but fill at most half a session, so
   a review backlog never stops new learning (overflow stays due). When nothing
   is due, sessions of 6+ cards add one refresher from a known concept, the

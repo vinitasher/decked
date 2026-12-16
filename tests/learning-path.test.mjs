@@ -57,6 +57,8 @@ globalThis.groupByLearningPath = groupByLearningPath;
 globalThis.reviewSlotCap = reviewSlotCap;
 globalThis.wantsRefresher = wantsRefresher;
 globalThis.learningPathSummary = learningPathSummary;
+globalThis.cardConceptGaps = cardConceptGaps;
+globalThis.isCardWithinReach = isCardWithinReach;
 globalThis.normalizeProfileDataForTest = normalizeProfileData;
 globalThis.appForTest = APP; currentPlan = '${plan}';
 Math.random = () => 0;`, context);
@@ -250,4 +252,87 @@ test('the learning path module ships with the app and the offline cache', () => 
   assert.match(indexHtml, /<script src="js\/learning-path\.js"><\/script>[\s\S]*<script src="js\/app\.js"><\/script>/);
   assert.match(indexHtml, /id="game-path-summary"/);
   assert.match(serviceWorker, /'\/js\/learning-path\.js'/);
+});
+
+function prereqCard(id, topic, concepts, scenario = `Scenario ${id}`) {
+  return { ...card(id, topic, 1, scenario), prerequisiteTopics: concepts };
+}
+
+test('card gaps list the unmet concepts behind every option, never the card topic', () => {
+  const gaps = context.cardConceptGaps(
+    { topic: 'caching', prerequisiteTopics: ['caching', 'ttl-expiry', 'stale-reads', 'ttl-expiry'] },
+    concept => concept === 'stale-reads'
+  );
+  assert.deepEqual([...gaps], ['ttl-expiry']);
+  assert.equal(context.isCardWithinReach(2), true);
+  assert.equal(context.isCardWithinReach(3), false);
+});
+
+test('concepts are met by reading them, by understood catalog topics, or by answered cards', () => {
+  const app = freshApp();
+  app.profile.topicScores['api-design'] = { ...solid };
+  app.profile.game = { readTopics: ['ttl-expiry'] };
+  app.profile.cardHistory.seen = {
+    stability: 1, difficulty: 0.5, interval: 1, nextReviewAt: Date.now() + 86400000,
+    timesReviewed: 1, timesCorrect: 1, confidenceSum: 3, lastConfidence: 3,
+    card: prereqCard('seen', 'caching', ['stale-reads'])
+  };
+  const isMet = app._conceptMetPredicate();
+  assert.equal(isMet('api-design'), true);
+  assert.equal(isMet('ttl-expiry'), true);
+  assert.equal(isMet('stale-reads'), true);
+  assert.equal(isMet('caching'), true);
+  assert.equal(isMet('in-memory-storage'), false);
+  assert.equal(isMet('dns'), false);
+});
+
+test('a card that would introduce several unmet concepts is held back while others can fill the session', async () => {
+  const app = freshApp();
+  let calls = 0;
+  app.fetchCard = async (topic, difficulty) => {
+    calls++;
+    if (calls === 1) {
+      return prereqCard('too-far', topic, ['ttl-expiry', 'stale-reads', 'in-memory-storage', 'data-durability'], 'Feed caching');
+    }
+    return card(`gen-${calls}`, topic, difficulty, `Generated ${calls}`);
+  };
+  const { cards } = await app._generateSessionCards(8);
+  assert.equal(cards.length, 8);
+  assert.equal(cards.some(item => item.id === 'too-far'), false);
+});
+
+test('a held-back card still fills a session that cannot be completed otherwise', async () => {
+  const app = freshApp();
+  let calls = 0;
+  app.fetchCard = async topic => {
+    calls++;
+    return prereqCard(`far-${calls}`, topic, ['a-one', 'a-two', `a-${calls}`], `Far scenario ${calls}`);
+  };
+  const { cards } = await app._generateSessionCards(4);
+  assert.equal(cards.length, 4);
+});
+
+test('free sessions serve cards within reach before cards with several new concepts', () => {
+  const app = freshApp();
+  const ordered = app._orderPoolByLearningPath([
+    prereqCard('far', 'api-design', ['ttl-expiry', 'stale-reads', 'in-memory-storage']),
+    prereqCard('near', 'api-design', ['ttl-expiry'])
+  ]);
+  assert.deepEqual([...ordered.map(item => item.id)], ['near', 'far']);
+});
+
+test('the card marks which Know first concepts are new to the learner', () => {
+  const app = freshApp();
+  app.profile.game = { readTopics: ['ttl-expiry'] };
+  app._wikiLink = topic => topic;
+  app.sessionCards = [prereqCard('show', 'caching', ['ttl-expiry', 'stale-reads'])];
+  app.sessionIndex = 0;
+  app._canPractice = () => true;
+  app._recordDisplayedScenario = () => {};
+  app._optionRng = () => 0;
+  try { app.showCard(); } catch { /* later DOM steps are not needed */ }
+  const html = context.document.getElementById('card-prerequisites').innerHTML;
+  assert.match(html, /Know first: [^<]*ttl-expiry/);
+  assert.match(html, /New to you: [^<]*stale-reads/);
+  assert.doesNotMatch(html, /New to you: [^<]*ttl-expiry/);
 });

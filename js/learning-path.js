@@ -34,7 +34,12 @@ const LEARNING_PATH = Object.freeze({
   REVIEW_SHARE_MAX: 0.5,
   // Sessions of at least this size with no due review get one refresher card
   // from a known concept, so known material is revisited now and then.
-  REFRESHER_MIN_SESSION: 6
+  REFRESHER_MIN_SESSION: 6,
+  // Concepts behind a card (its Know first list, which includes every
+  // option's prerequisites) that the learner has not met yet. An auto-session
+  // only serves a card with at most this many; cards with more wait until the
+  // learner has met those concepts, unless nothing else can fill the session.
+  NEW_CONCEPTS_PER_CARD: 2
 });
 
 function _pathScore(score) {
@@ -136,4 +141,18 @@ function learningPathSummary(classification = {}, topoRank = () => 0, limit = 3)
   }
   ready.sort((a, b) => topoRank(a) - topoRank(b));
   return { counts, upNext: ready.slice(0, limit) };
+}
+
+/* Concepts behind a card that the learner has not met. `concepts` is the
+   card's aggregated Know first list (card-level prerequisiteTopics, which
+   already holds every option's prerequisites); the card's own topic is never a
+   gap. `isMet(concept)` decides whether one concept is met. */
+function cardConceptGaps(card, isMet = () => false) {
+  const concepts = Array.isArray(card?.prerequisiteTopics) ? card.prerequisiteTopics : [];
+  return [...new Set(concepts)].filter(concept => concept && concept !== card.topic && !isMet(concept));
+}
+
+/* Whether an auto-session may serve a card with this many unmet concepts. */
+function isCardWithinReach(gapCount) {
+  return gapCount <= LEARNING_PATH.NEW_CONCEPTS_PER_CARD;
 }

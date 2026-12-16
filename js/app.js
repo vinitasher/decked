@@ -1441,15 +1441,27 @@ const APP = {
     const rank = new Map(order.map((topic, index) => [topic, index]));
     const sorted = pool.slice().sort((a, b) =>
       (rank.get(a.topic) ?? order.length) - (rank.get(b.topic) ?? order.length) || byScore(a, b));
-    const first = [];
-    const rest = [];
-    const perTopic = {};
-    for (const card of sorted) {
-      perTopic[card.topic] = (perTopic[card.topic] || 0) + 1;
-      const tagged = roles.has(card.topic) ? { ...card, pathRole: roles.get(card.topic) } : card;
-      (perTopic[card.topic] <= 2 ? first : rest).push(tagged);
-    }
-    return [...first, ...rest];
+    // Cards whose concepts are within reach come first; cards that would
+    // introduce several unmet concepts at once only fill a session that
+    // cannot be completed otherwise, fewest unmet concepts first.
+    const isMet = this._conceptMetPredicate();
+    const gaps = new Map(sorted.map(card => [card, this._cardConceptGaps(card, isMet).length]));
+    const reachable = sorted.filter(card => isCardWithinReach(gaps.get(card)));
+    const advanced = sorted.filter(card => !isCardWithinReach(gaps.get(card)))
+      .sort((a, b) => (rank.get(a.topic) ?? order.length) - (rank.get(b.topic) ?? order.length)
+        || gaps.get(a) - gaps.get(b));
+    const spread = cards => {
+      const first = [];
+      const rest = [];
+      const perTopic = {};
+      for (const card of cards) {
+        perTopic[card.topic] = (perTopic[card.topic] || 0) + 1;
+        const tagged = roles.has(card.topic) ? { ...card, pathRole: roles.get(card.topic) } : card;
+        (perTopic[card.topic] <= 2 ? first : rest).push(tagged);
+      }
+      return [...first, ...rest];
+    };
+    return [...spread(reachable), ...spread(advanced)];
   },
 
   /* One card from a known concept that is not yet due, the one the learner
@@ -1469,6 +1481,37 @@ const APP = {
     candidates.sort((a, b) => a.recall - b.recall);
     const pick = candidates.find(entry => !this._isDuplicateScenario(entry.card.scenario, session));
     return pick ? { ...pick.card, review: true, refresher: true } : null;
+  },
+
+  /* Concepts the learner has met: catalog concepts they understand (path
+     rule), concepts whose explanation or concept page they have read, and
+     every concept behind a card they have already answered (the explanation
+     introduced it). Returns a predicate for cardConceptGaps. */
+  _conceptMetPredicate() {
+    const scores = this.profile?.topicScores || {};
+    const met = new Set();
+    const game = this.profile?.game;
+    if (game && Array.isArray(game.readTopics)) game.readTopics.forEach(topic => met.add(topic));
+    for (const [id, record] of Object.entries(this.profile?.cardHistory || {})) {
+      if (!record || typeof record !== 'object' || !(record.timesReviewed > 0)) continue;
+      const card = record.card && typeof record.card === 'object' ? record.card : this._resolveCardContent(id);
+      if (!card) continue;
+      if (typeof card.topic === 'string') met.add(card.topic);
+      const concepts = normalizeCardPrerequisites({ ...card }).prerequisiteTopics || [];
+      concepts.forEach(concept => met.add(concept));
+    }
+    const catalog = typeof TOPIC_CATALOG === 'undefined' ? {} : TOPIC_CATALOG;
+    return concept => {
+      if (Object.prototype.hasOwnProperty.call(catalog, concept)
+          && isPrerequisiteUnderstood(scores[concept])) return true;
+      return met.has(concept);
+    };
+  },
+
+  /* Unmet concepts behind a card, or [] when the path module is absent. */
+  _cardConceptGaps(card, isMet = this._conceptMetPredicate()) {
+    if (!this._learningPathAvailable() || typeof cardConceptGaps !== 'function') return [];
+    return cardConceptGaps(normalizeCardPrerequisites({ ...card }), isMet);
   },
 
   _knownTopicCount() {
@@ -1530,6 +1573,10 @@ const APP = {
       const maxRounds = 3;
       const maxFetches = Math.max(1, freshBudget * 3);
       let fetches = 0;
+      // Cards that would introduce several unmet concepts at once are held
+      // back and only used if the session cannot be filled otherwise.
+      const isMet = this._conceptMetPredicate();
+      const advanced = [];
       for (let round = 0; round < maxRounds && session.length < dueCount + freshBudget && fetches < maxFetches; round++) {
         for (const item of plan) {
           if (session.length >= dueCount + freshBudget || fetches >= maxFetches) break;
@@ -1543,8 +1590,19 @@ const APP = {
           if (!card) continue;
           if (this._isDuplicateScenario(card.scenario, session)) continue;
           if (card.topic !== item.topic) continue;
-          session.push(item.role === 'new' ? { ...card, pathRole: 'new' } : card);
+          const tagged = item.role === 'new' ? { ...card, pathRole: 'new' } : card;
+          const gapCount = this._cardConceptGaps(card, isMet).length;
+          if (this._learningPathAvailable() && !isCardWithinReach(gapCount)) {
+            if (!advanced.some(entry => entry.card.id === card.id)) advanced.push({ card: tagged, gapCount });
+            continue;
+          }
+          session.push(tagged);
         }
+      }
+      advanced.sort((a, b) => a.gapCount - b.gapCount);
+      for (const { card } of advanced) {
+        if (session.length >= dueCount + freshBudget) break;
+        if (!this._isDuplicateScenario(card.scenario, session)) session.push(card);
       }
     }
     // Progressive difficulty ramp with prerequisite-first ordering: fresh
@@ -1680,9 +1738,12 @@ const APP = {
     document.getElementById('scenario').textContent = card.scenario;
     const prerequisites = normalizeCardPrerequisites(card).prerequisiteTopics;
     const prerequisiteEl = document.getElementById('card-prerequisites');
-    prerequisiteEl.innerHTML = prerequisites.length
-      ? `Know first: ${prerequisites.map(topic => this._wikiLink(topic)).join(', ')}`
-      : 'Foundational topic';
+    const newToYou = new Set(card.review ? [] : this._cardConceptGaps(card));
+    const knownFirst = prerequisites.filter(topic => !newToYou.has(topic));
+    const prerequisiteParts = [];
+    if (knownFirst.length) prerequisiteParts.push(`Know first: ${knownFirst.map(topic => this._wikiLink(topic)).join(', ')}`);
+    if (newToYou.size) prerequisiteParts.push(`<span class="card-new-concepts">New to you: ${[...newToYou].map(topic => this._wikiLink(topic)).join(', ')}</span>`);
+    prerequisiteEl.innerHTML = prerequisiteParts.length ? prerequisiteParts.join(' · ') : 'Foundational topic';
 
     // Retrieval practice: keep the design hidden until the learner commits to
     // an option. The answer action reveals every option wiring together.

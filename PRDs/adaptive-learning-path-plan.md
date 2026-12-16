@@ -25,6 +25,13 @@ Add `js/learning-path.js`, a pure module (no DOM) loaded before `js/app.js`:
   refresher from `_refresherCard` when `wantsRefresher` says so, and marks
   new-concept cards with `pathRole: 'new'`. Free sessions order the existing
   card pool with `_orderPoolByLearningPath`.
+- `_conceptMetPredicate` builds the met set from understood catalog topics,
+  `game.readTopics`, and the Know first lists of answered cards in
+  `cardHistory`. `cardConceptGaps` and `isCardWithinReach` decide whether a
+  card is within reach; the Pro generation loop holds back cards out of reach
+  and uses them only to fill a short session, and the free pool orders them
+  last.
+- `showCard` splits Know first into met concepts and "New to you".
 - `_sessionCardTag` adds the reason to the card counter.
 - `renderGameHud` writes `learningPathSummaryText()` into
   `#game-path-summary` on the Play home.
