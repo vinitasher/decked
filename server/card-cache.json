@@ -177,7 +177,11 @@
       "Booking API Service (Go)",
       "Kafka Cluster (3 brokers)",
       "Postgres with optimistic locking",
-      "Redis for idempotency tokens"
+      "Redis for idempotency tokens",
+      "RabbitMQ Queue",
+      "Amazon SQS FIFO",
+      "AWS Lambda Consumers",
+      "Amazon DynamoDB"
     ],
     "options": [
       {
@@ -297,6 +301,18 @@
             "kind": "sync"
           },
           {
+            "from": "Booking API Service (Go)",
+            "to": "RabbitMQ Queue",
+            "verb": "publishes to single queue",
+            "kind": "async"
+          },
+          {
+            "from": "RabbitMQ Queue",
+            "to": "Booking API Service (Go)",
+            "verb": "delivers to competing consumers",
+            "kind": "async"
+          },
+          {
             "from": "Redis for idempotency tokens",
             "to": "Booking API Service (Go)",
             "verb": "reads seat availability",
@@ -329,6 +345,44 @@
           "fifo-queues",
           "conditional-writes",
           "serverless-cold-starts"
+        ],
+        "flows": [
+          {
+            "from": "Nginx Rate-Limiting Reverse Proxy",
+            "to": "Booking API Service (Go)",
+            "verb": "forwards",
+            "kind": "sync"
+          },
+          {
+            "from": "Booking API Service (Go)",
+            "to": "Amazon SQS FIFO",
+            "verb": "sends to seat-category FIFO queue",
+            "kind": "async"
+          },
+          {
+            "from": "Amazon SQS FIFO",
+            "to": "AWS Lambda Consumers",
+            "verb": "triggers",
+            "kind": "async"
+          },
+          {
+            "from": "AWS Lambda Consumers",
+            "to": "Amazon DynamoDB",
+            "verb": "claims seat with conditional write",
+            "kind": "sync"
+          },
+          {
+            "from": "Amazon DynamoDB",
+            "to": "AWS Lambda Consumers",
+            "verb": "returns claim result",
+            "kind": "sync"
+          },
+          {
+            "from": "AWS Lambda Consumers",
+            "to": "Web Client (React)",
+            "verb": "confirms booking",
+            "kind": "callback"
+          }
         ]
       }
     ],

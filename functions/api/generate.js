@@ -4,6 +4,12 @@ import { resolveEntitlement } from '../shared/entitlement.js';
 import { CARD_MODEL_SEQUENCE } from '../shared/model-routing.js';
 import { countScenarioRequirements, difficultyFromScenario } from '../shared/requirement-count.js';
 import { getOptionPrerequisites } from '../shared/production-option-prerequisites.js';
+import {
+  describeOptionComponentProblem,
+  hasCompleteOptionComponents,
+  optionComponentProblems
+} from '../shared/option-components.js';
+import { repairOptionDiagram } from '../shared/production-option-diagrams.js';
 
 const TOPIC_PREREQUISITES = {
   'api-design': [],
@@ -121,9 +127,9 @@ Return a JSON object with these exact keys:
 - difficulty: ${difficulty}
 - prerequisiteTopics: the aggregate list of topics needed to understand the whole question.
 - scenario: a 2-3 sentence system design problem with concrete numbers (QPS, latency, data size). Must force a trade-off. The scenario must contain exactly ${difficulty} distinct requirements (quantified SLAs, throughput targets, latency budgets, data volumes, consistency guarantees, or deadlines).
-- nodes: array of 4-5 system components with real technology names.
-- flows: array of directed edges {from, to, verb, kind} describing the base architecture in the scenario. from/to are node names, verb is a required non-empty action label ("requests", "publishes", "queries", "caches", "acks"), kind is "sync", "async", or "callback". Every node must appear in at least one flow; keep the topology realistic (fan-out, callbacks, back-edges), never a plain linear chain when the architecture is not one.
-- options: array of exactly 4 objects {id, label, prerequisiteTopics, flows}, with ids A, B, C, D. Every option must include a non-empty flows array describing the exact wiring that option implies ({from, to, verb, kind} edges between named nodes, using only nodes from the card's nodes list and consistent with the option label). Each option needs 2-4 prerequisite concepts required to evaluate its trade-off. Use specific lowercase kebab-case concepts such as "cache-invalidation", "replication-lag", or "message-ordering"; never use a technology/product name merely because it appears in the option, and avoid broad categories such as "databases", "caching", or "api-design". Do not include "${topic}". Option ${designatedCorrect} is correct. Each wrong option fails for a DIFFERENT reason (cost, consistency, latency).
+- nodes: array of 4-9 system components with real technology names: the scenario's shared components plus EVERY component that any option introduces. If option C proposes Memcached and option D proposes Hazelcast, nodes must include a Memcached node and a Hazelcast node; never let one option borrow another option's component (Memcached must not be drawn as "Redis Cluster").
+- flows: array of directed edges {from, to, verb, kind} describing the base architecture in the scenario. from/to are node names, verb is a required non-empty action label ("requests", "publishes", "queries", "caches", "acks"), kind is "sync", "async", or "callback". Every node must appear in at least one base flow or option flow; keep the topology realistic (fan-out, callbacks, back-edges), never a plain linear chain when the architecture is not one.
+- options: array of exactly 4 objects {id, label, prerequisiteTopics, flows}, with ids A, B, C, D. Every option must include a non-empty flows array describing the exact wiring that option implies ({from, to, verb, kind} edges between named nodes, using only nodes from the card's nodes list and consistent with the option label). Every technology an option label names must be a node, and the technology named before the label's colon must appear in that option's own flows. Each option needs 2-4 prerequisite concepts required to evaluate its trade-off. Use specific lowercase kebab-case concepts such as "cache-invalidation", "replication-lag", or "message-ordering"; never use a technology/product name merely because it appears in the option, and avoid broad categories such as "databases", "caching", or "api-design". Do not include "${topic}". Option ${designatedCorrect} is correct. Each wrong option fails for a DIFFERENT reason (cost, consistency, latency).
 - The four option flow topologies must not collapse into one identical linear chain through every card node. At least one option must show the topology implied by its trade-off (a branch, alternate component, callback, or different connection). Cards whose options all use the same linear topology are invalid and will be regenerated.
 - prerequisiteTopics must include the union of all four options' prerequisiteTopics.
 - correct: "${designatedCorrect}"
@@ -204,9 +210,10 @@ export function normalizeCacheValue(value, topic, difficulty) {
     cards: deduplicatePool(
       cards
         .filter(card => card && typeof card === 'object' && !Array.isArray(card))
-        .map(card => normalizeCard(card, topic, difficulty))
+        .map(card => normalizeCard(repairOptionDiagram(card), topic, difficulty))
         .filter(card => hasUsableCorrectOptionWiring(card)
-          && !hasDegenerateLinearOptionTopology(card))
+          && !hasDegenerateLinearOptionTopology(card)
+          && hasCompleteOptionComponents(card))
     )
   };
 }
@@ -257,7 +264,7 @@ export function validateGeneratedCard(generatedCard, designatedCorrect) {
   if (!Array.isArray(generatedCard.nodes) || generatedCard.nodes.length < 3) {
     throw new Error('Invalid field: nodes');
   }
-  if (!Array.isArray(generatedCard.flows) || generatedCard.flows.length < generatedCard.nodes.length - 1) {
+  if (!Array.isArray(generatedCard.flows) || !generatedCard.flows.length) {
     throw new Error('Invalid field: flows');
   }
   const nodeSet = new Set(generatedCard.nodes);
@@ -270,10 +277,9 @@ export function validateGeneratedCard(generatedCard, designatedCorrect) {
   if (generatedCard.flows.some(flow => !flow || typeof flow.verb !== 'string' || !flow.verb.trim())) {
     throw new Error('Invalid field: flows must have non-empty labels');
   }
-  for (const node of generatedCard.nodes) {
-    if (!generatedCard.flows.some(flow => flow.from === node || flow.to === node)) {
-      throw new Error(`Invalid field: node "${node}" appears in no flow`);
-    }
+  const baseNodes = new Set(generatedCard.flows.flatMap(flow => [flow.from, flow.to]));
+  if (generatedCard.flows.length < baseNodes.size - 1) {
+    throw new Error('Invalid field: flows');
   }
   if (
     !Array.isArray(generatedCard.options) ||
@@ -301,6 +307,19 @@ export function validateGeneratedCard(generatedCard, designatedCorrect) {
     if (option.flows.some(flow => typeof flow.verb !== 'string' || !flow.verb.trim())) {
       throw new Error('Invalid field: option flows must have non-empty labels');
     }
+  }
+  /* A component may be drawn only by the options that use it, but every node
+     must be drawn by someone. */
+  const optionNodes = new Set(generatedCard.options
+    .flatMap(option => option.flows.flatMap(flow => [flow.from, flow.to])));
+  for (const node of generatedCard.nodes) {
+    if (!baseNodes.has(node) && !optionNodes.has(node)) {
+      throw new Error(`Invalid field: node "${node}" appears in no flow`);
+    }
+  }
+  const componentProblems = optionComponentProblems(generatedCard);
+  if (componentProblems.length) {
+    throw new Error(`Invalid field: ${describeOptionComponentProblem(componentProblems[0])}`);
   }
   if (!hasUsableCorrectOptionWiring(generatedCard)) {
     throw new Error('Invalid field: correct option wiring is unavailable');

@@ -11,7 +11,9 @@ const FREE_CARDS = Object.freeze([
       "NGINX Load Balancer",
       "Java Spring Boot Application",
       "Redis Cluster",
-      "PostgreSQL Database"
+      "PostgreSQL Database",
+      "Memcached Cluster",
+      "Hazelcast Data Grid"
     ],
     "options": [
       {
@@ -101,6 +103,30 @@ const FREE_CARDS = Object.freeze([
         "flows": [
           {
             "from": "Java Spring Boot Application",
+            "to": "Memcached Cluster",
+            "verb": "reads feed cached with 1s TTL",
+            "kind": "sync"
+          },
+          {
+            "from": "Memcached Cluster",
+            "to": "Java Spring Boot Application",
+            "verb": "returns cached feed on hit",
+            "kind": "sync"
+          },
+          {
+            "from": "Java Spring Boot Application",
+            "to": "PostgreSQL Database",
+            "verb": "queries feed on cache miss",
+            "kind": "sync"
+          },
+          {
+            "from": "PostgreSQL Database",
+            "to": "Java Spring Boot Application",
+            "verb": "returns feed rows",
+            "kind": "sync"
+          },
+          {
+            "from": "Java Spring Boot Application",
             "to": "PostgreSQL Database",
             "verb": "writes updates directly",
             "kind": "sync"
@@ -108,14 +134,14 @@ const FREE_CARDS = Object.freeze([
           {
             "from": "PostgreSQL Database",
             "to": "Java Spring Boot Application",
-            "verb": "notifies to invalidate cache asynchronously",
+            "verb": "notifies on content update",
             "kind": "callback"
           },
           {
             "from": "Java Spring Boot Application",
-            "to": "Redis Cluster",
-            "verb": "serves cached feed within 1s TTL",
-            "kind": "sync"
+            "to": "Memcached Cluster",
+            "verb": "invalidates cache asynchronously",
+            "kind": "async"
           }
         ]
       },
@@ -129,15 +155,21 @@ const FREE_CARDS = Object.freeze([
         ],
         "flows": [
           {
-            "from": "Cloudflare CDN",
-            "to": "NGINX Load Balancer",
-            "verb": "forwards requests",
+            "from": "Java Spring Boot Application",
+            "to": "Hazelcast Data Grid",
+            "verb": "reads feed from replicated maps",
             "kind": "sync"
           },
           {
-            "from": "NGINX Load Balancer",
+            "from": "Hazelcast Data Grid",
             "to": "Java Spring Boot Application",
-            "verb": "routes requests",
+            "verb": "returns feed from memory",
+            "kind": "sync"
+          },
+          {
+            "from": "Java Spring Boot Application",
+            "to": "Hazelcast Data Grid",
+            "verb": "writes new content to maps, bypassing PostgreSQL",
             "kind": "sync"
           }
         ]
@@ -233,7 +265,8 @@ const FREE_CARDS = Object.freeze([
       "Node.js",
       "Redis",
       "PostgreSQL",
-      "RabbitMQ"
+      "RabbitMQ",
+      "Apache + MySQL Server"
     ],
     "options": [
       {
@@ -310,10 +343,16 @@ const FREE_CARDS = Object.freeze([
         ],
         "flows": [
           {
-            "from": "Node.js",
-            "to": "PostgreSQL",
-            "verb": "queries directly",
+            "from": "HAProxy",
+            "to": "Apache + MySQL Server",
+            "verb": "routes every request to one instance",
             "kind": "sync"
+          },
+          {
+            "from": "Apache + MySQL Server",
+            "to": "HAProxy",
+            "verb": "returns response",
+            "kind": "callback"
           }
         ]
       },
@@ -1007,7 +1046,10 @@ const FREE_CARDS = Object.freeze([
       "API Server (Node.js)",
       "Database (CockroachDB)",
       "Cache (Redis Cluster)",
-      "Monitoring (Prometheus)"
+      "Monitoring (Prometheus)",
+      "MySQL Primary + Read Replicas",
+      "MongoDB Sharded Cluster",
+      "Amazon DynamoDB + DAX"
     ],
     "options": [
       {
@@ -1021,14 +1063,20 @@ const FREE_CARDS = Object.freeze([
         "flows": [
           {
             "from": "API Server (Node.js)",
-            "to": "Database (CockroachDB)",
-            "verb": "shards writes across shards",
+            "to": "MySQL Primary + Read Replicas",
+            "verb": "writes to app-sharded primary",
             "kind": "sync"
           },
           {
             "from": "API Server (Node.js)",
-            "to": "Database (CockroachDB)",
+            "to": "MySQL Primary + Read Replicas",
             "verb": "reads from read replicas",
+            "kind": "sync"
+          },
+          {
+            "from": "MySQL Primary + Read Replicas",
+            "to": "API Server (Node.js)",
+            "verb": "returns possibly lagging rows",
             "kind": "sync"
           }
         ]
@@ -1067,15 +1115,21 @@ const FREE_CARDS = Object.freeze([
         "flows": [
           {
             "from": "API Server (Node.js)",
-            "to": "Database (CockroachDB)",
-            "verb": "shards writes",
+            "to": "MongoDB Sharded Cluster",
+            "verb": "writes to shards",
             "kind": "sync"
           },
           {
             "from": "API Server (Node.js)",
-            "to": "Database (CockroachDB)",
-            "verb": "reads eventually consistent",
+            "to": "MongoDB Sharded Cluster",
+            "verb": "reads eventually consistent data",
             "kind": "async"
+          },
+          {
+            "from": "MongoDB Sharded Cluster",
+            "to": "API Server (Node.js)",
+            "verb": "returns possibly stale documents",
+            "kind": "sync"
           }
         ]
       },
@@ -1090,20 +1144,20 @@ const FREE_CARDS = Object.freeze([
         "flows": [
           {
             "from": "API Server (Node.js)",
-            "to": "Cache (Redis Cluster)",
+            "to": "Amazon DynamoDB + DAX",
             "verb": "reads through DAX cache",
             "kind": "sync"
           },
           {
-            "from": "Cache (Redis Cluster)",
-            "to": "Database (CockroachDB)",
-            "verb": "loads on miss from DynamoDB",
+            "from": "API Server (Node.js)",
+            "to": "Amazon DynamoDB + DAX",
+            "verb": "writes with strong consistency",
             "kind": "sync"
           },
           {
-            "from": "API Server (Node.js)",
-            "to": "Database (CockroachDB)",
-            "verb": "writes with strong consistency",
+            "from": "Amazon DynamoDB + DAX",
+            "to": "API Server (Node.js)",
+            "verb": "returns items",
             "kind": "sync"
           }
         ]
@@ -1201,7 +1255,10 @@ const FREE_CARDS = Object.freeze([
       "Redis Cache Cluster",
       "Cassandra Cluster",
       "Application Server",
-      "Prometheus Monitoring"
+      "Prometheus Monitoring",
+      "PostgreSQL Primary + Read Replicas",
+      "Vertically Scaled PostgreSQL",
+      "Multi-master MySQL + Proxy"
     ],
     "options": [
       {
@@ -1211,6 +1268,32 @@ const FREE_CARDS = Object.freeze([
           "read-replication",
           "replication-lag",
           "read-after-write-consistency"
+        ],
+        "flows": [
+          {
+            "from": "Application Server",
+            "to": "PostgreSQL Primary + Read Replicas",
+            "verb": "writes posts to the single primary",
+            "kind": "sync"
+          },
+          {
+            "from": "Application Server",
+            "to": "PostgreSQL Primary + Read Replicas",
+            "verb": "reads feeds from replicas",
+            "kind": "sync"
+          },
+          {
+            "from": "PostgreSQL Primary + Read Replicas",
+            "to": "Application Server",
+            "verb": "returns rows",
+            "kind": "sync"
+          },
+          {
+            "from": "Application Server",
+            "to": "Redis Cache Cluster",
+            "verb": "caches feeds ephemerally",
+            "kind": "async"
+          }
         ]
       },
       {
@@ -1273,6 +1356,26 @@ const FREE_CARDS = Object.freeze([
           "vertical-scaling",
           "connection-pooling",
           "queueing-latency"
+        ],
+        "flows": [
+          {
+            "from": "Application Server",
+            "to": "Vertically Scaled PostgreSQL",
+            "verb": "queries through connection pool",
+            "kind": "sync"
+          },
+          {
+            "from": "Vertically Scaled PostgreSQL",
+            "to": "Application Server",
+            "verb": "serves from in-memory query cache",
+            "kind": "sync"
+          },
+          {
+            "from": "Application Server",
+            "to": "Vertically Scaled PostgreSQL",
+            "verb": "writes posts",
+            "kind": "sync"
+          }
         ]
       },
       {
@@ -1282,6 +1385,26 @@ const FREE_CARDS = Object.freeze([
           "multi-master-replication",
           "write-conflicts",
           "conflict-resolution"
+        ],
+        "flows": [
+          {
+            "from": "Application Server",
+            "to": "Multi-master MySQL + Proxy",
+            "verb": "writes posts to any master via proxy",
+            "kind": "sync"
+          },
+          {
+            "from": "Application Server",
+            "to": "Multi-master MySQL + Proxy",
+            "verb": "reads feeds via proxy",
+            "kind": "sync"
+          },
+          {
+            "from": "Multi-master MySQL + Proxy",
+            "to": "Application Server",
+            "verb": "returns rows",
+            "kind": "sync"
+          }
         ]
       }
     ],
@@ -1379,7 +1502,11 @@ const FREE_CARDS = Object.freeze([
       "Istio",
       "NGINX",
       "Kafka",
-      "PostgreSQL"
+      "PostgreSQL",
+      "Datadog",
+      "Prometheus + Thanos, Loki, Jaeger",
+      "AWS CloudWatch",
+      "Elasticsearch"
     ],
     "options": [
       {
@@ -1393,14 +1520,20 @@ const FREE_CARDS = Object.freeze([
         "flows": [
           {
             "from": "Istio",
-            "to": "Kubernetes",
-            "verb": "emits full-granularity traces to agent in",
+            "to": "Datadog",
+            "verb": "sends full-granularity traces",
             "kind": "async"
           },
           {
             "from": "NGINX",
-            "to": "Kubernetes",
-            "verb": "emits access logs to agent in",
+            "to": "Datadog",
+            "verb": "ships every access log",
+            "kind": "async"
+          },
+          {
+            "from": "Kubernetes",
+            "to": "Datadog",
+            "verb": "ships all service logs and traces",
             "kind": "async"
           }
         ]
@@ -1415,27 +1548,33 @@ const FREE_CARDS = Object.freeze([
         ],
         "flows": [
           {
-            "from": "Kubernetes",
+            "from": "Prometheus + Thanos, Loki, Jaeger",
             "to": "Istio",
-            "verb": "scrapes metrics from",
+            "verb": "scrapes mesh metrics",
             "kind": "sync"
           },
           {
-            "from": "Kubernetes",
+            "from": "Prometheus + Thanos, Loki, Jaeger",
             "to": "NGINX",
-            "verb": "scrapes metrics from",
+            "verb": "scrapes metrics",
             "kind": "sync"
           },
           {
             "from": "Istio",
-            "to": "Kubernetes",
-            "verb": "exports traces to Jaeger in",
+            "to": "Prometheus + Thanos, Loki, Jaeger",
+            "verb": "exports traces to Jaeger",
             "kind": "async"
           },
           {
             "from": "NGINX",
-            "to": "Kubernetes",
-            "verb": "streams logs to Loki in",
+            "to": "Prometheus + Thanos, Loki, Jaeger",
+            "verb": "streams logs to Loki",
+            "kind": "async"
+          },
+          {
+            "from": "Kubernetes",
+            "to": "Prometheus + Thanos, Loki, Jaeger",
+            "verb": "streams service logs to Loki",
             "kind": "async"
           }
         ]
@@ -1451,15 +1590,15 @@ const FREE_CARDS = Object.freeze([
         "flows": [
           {
             "from": "Kubernetes",
-            "to": "Istio",
-            "verb": "collects default metrics from",
-            "kind": "sync"
+            "to": "AWS CloudWatch",
+            "verb": "sends default logs and metrics",
+            "kind": "async"
           },
           {
-            "from": "Kubernetes",
-            "to": "NGINX",
-            "verb": "collects default metrics and logs from",
-            "kind": "sync"
+            "from": "NGINX",
+            "to": "AWS CloudWatch",
+            "verb": "sends default access logs",
+            "kind": "async"
           }
         ]
       },
@@ -1487,7 +1626,13 @@ const FREE_CARDS = Object.freeze([
           {
             "from": "Kubernetes",
             "to": "Kafka",
-            "verb": "ships logs to Elasticsearch via",
+            "verb": "ships logs with correlation IDs",
+            "kind": "async"
+          },
+          {
+            "from": "Kafka",
+            "to": "Elasticsearch",
+            "verb": "indexes logs",
             "kind": "async"
           }
         ]
@@ -1847,7 +1992,10 @@ const FREE_CARDS = Object.freeze([
       "Order API (Spring Boot)",
       "Queue System",
       "Worker Pool (Python Celery)",
-      "Order Database (PostgreSQL)"
+      "Order Database (PostgreSQL)",
+      "Redis List",
+      "AWS SQS + Dead Letter Queue",
+      "Apache Kafka"
     ],
     "options": [
       {
@@ -1860,13 +2008,19 @@ const FREE_CARDS = Object.freeze([
         ],
         "flows": [
           {
-            "from": "Worker Pool (Python Celery)",
-            "to": "Queue System",
-            "verb": "polls (BRPOP) for new orders",
+            "from": "Order API (Spring Boot)",
+            "to": "Redis List",
+            "verb": "pushes order onto list",
             "kind": "sync"
           },
           {
-            "from": "Queue System",
+            "from": "Worker Pool (Python Celery)",
+            "to": "Redis List",
+            "verb": "polls with BRPOP",
+            "kind": "sync"
+          },
+          {
+            "from": "Redis List",
             "to": "Worker Pool (Python Celery)",
             "verb": "returns queued order",
             "kind": "sync"
@@ -1883,14 +2037,26 @@ const FREE_CARDS = Object.freeze([
         ],
         "flows": [
           {
-            "from": "Queue System",
+            "from": "Order API (Spring Boot)",
+            "to": "AWS SQS + Dead Letter Queue",
+            "verb": "sends order message",
+            "kind": "async"
+          },
+          {
+            "from": "AWS SQS + Dead Letter Queue",
             "to": "Worker Pool (Python Celery)",
             "verb": "delivers messages",
             "kind": "async"
           },
           {
             "from": "Worker Pool (Python Celery)",
-            "to": "Queue System",
+            "to": "Order Database (PostgreSQL)",
+            "verb": "checks idempotency and updates status",
+            "kind": "sync"
+          },
+          {
+            "from": "Worker Pool (Python Celery)",
+            "to": "AWS SQS + Dead Letter Queue",
             "verb": "acks (deletes) processed message",
             "kind": "sync"
           }
@@ -1907,12 +2073,12 @@ const FREE_CARDS = Object.freeze([
         "flows": [
           {
             "from": "Order API (Spring Boot)",
-            "to": "Queue System",
+            "to": "Apache Kafka",
             "verb": "publishes to a topic per order type",
             "kind": "async"
           },
           {
-            "from": "Queue System",
+            "from": "Apache Kafka",
             "to": "Worker Pool (Python Celery)",
             "verb": "delivers to single consumer group",
             "kind": "async"
@@ -2021,7 +2187,9 @@ const FREE_CARDS = Object.freeze([
       "Apache Kafka (with per-restaurant partitions)",
       "Redis (for deduplication cache)",
       "Order Processing Workers (Golang)",
-      "PostgreSQL (persistent storage)"
+      "PostgreSQL (persistent storage)",
+      "RabbitMQ (direct exchange)",
+      "Amazon SQS FIFO"
     ],
     "options": [
       {
@@ -2031,6 +2199,20 @@ const FREE_CARDS = Object.freeze([
           "queue-per-key",
           "queue-proliferation",
           "management-overhead"
+        ],
+        "flows": [
+          {
+            "from": "Order Processing Workers (Golang)",
+            "to": "RabbitMQ (direct exchange)",
+            "verb": "publishes to per-restaurant queue",
+            "kind": "async"
+          },
+          {
+            "from": "RabbitMQ (direct exchange)",
+            "to": "Order Processing Workers (Golang)",
+            "verb": "delivers from per-restaurant queue",
+            "kind": "async"
+          }
         ]
       },
       {
@@ -2063,6 +2245,20 @@ const FREE_CARDS = Object.freeze([
           "fifo-queues",
           "throughput-limits",
           "ordering-guarantees"
+        ],
+        "flows": [
+          {
+            "from": "Order Processing Workers (Golang)",
+            "to": "Amazon SQS FIFO",
+            "verb": "sends to per-restaurant FIFO queue",
+            "kind": "async"
+          },
+          {
+            "from": "Amazon SQS FIFO",
+            "to": "Order Processing Workers (Golang)",
+            "verb": "delivers in FIFO order",
+            "kind": "async"
+          }
         ]
       },
       {

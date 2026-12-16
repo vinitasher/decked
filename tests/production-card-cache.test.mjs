@@ -8,6 +8,10 @@ import {
   hasUsableCorrectOptionWiring
 } from '../functions/api/generate.js';
 import { difficultyFromScenario } from '../functions/shared/requirement-count.js';
+import {
+  describeOptionComponentProblem,
+  optionComponentProblems
+} from '../functions/shared/option-components.js';
 
 const snapshot = JSON.parse(
   await readFile(new URL('../server/production-card-cache.json', import.meta.url), 'utf8')
@@ -90,7 +94,8 @@ test('every cached card carries validated diagram flows', () => {
   const endUser = /^(end[- ]?user|user|web client|mobile app|browser|client|customer|app)$/i;
   for (const [key, value] of Object.entries(snapshot)) {
     for (const card of cardsIn(value)) {
-      assert.ok(Array.isArray(card.flows) && card.flows.length >= card.nodes.length - 1,
+      const baseNodes = new Set(card.flows.flatMap(flow => [flow.from, flow.to]));
+      assert.ok(Array.isArray(card.flows) && card.flows.length >= baseNodes.size - 1,
         `${key}/${card.id} flows must connect the nodes`);
       const nodeSet = new Set(card.nodes);
       for (const flow of card.flows) {
@@ -99,10 +104,16 @@ test('every cached card carries validated diagram flows', () => {
         assert.ok(typeof flow.verb === 'string', `${key}/${card.id} flow verb missing`);
         assert.ok(kinds.has(flow.kind), `${key}/${card.id} flow kind invalid`);
       }
+      // Option-only components (Memcached for option C) may be drawn only
+      // by the options that use them.
+      const optionNodes = new Set(card.options
+        .flatMap(option => (option.flows || []).flatMap(flow => [flow.from, flow.to])));
       for (const node of card.nodes) {
-        assert.ok(card.flows.some(flow => flow.from === node || flow.to === node),
+        assert.ok(baseNodes.has(node) || optionNodes.has(node),
           `${key}/${card.id} node ${node} appears in no flow`);
       }
+      assert.deepEqual(optionComponentProblems(card).map(describeOptionComponentProblem), [],
+        `${key}/${card.id} every option component must have its own wired node`);
       assert.ok(endUser.test(card.nodes[0]), `${key}/${card.id} must start from the end user`);
       assert.equal(card.flows[0].from, card.nodes[0],
         `${key}/${card.id} first flow must leave the end-user node`);
