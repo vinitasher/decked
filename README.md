@@ -179,8 +179,26 @@ decision-based practice with adaptive difficulty.
   scheduled reviews and retries remain available.
 - Prerequisite-first ordering: within a difficulty tier, foundational topics
   are served before the topics that build on them
-- Review-first sessions: scheduled reviews keep their slots, and fresh cards
-  fill the remaining requested questions
+- Adaptive learning path (`js/learning-path.js`): every concept is known,
+  learning, ready (all prerequisites understood) or later (a prerequisite is
+  not understood yet). A prerequisite counts as understood once it is mastered,
+  or practiced on 2+ cards at 60%+ mastery. Each auto-session introduces up to
+  2 ready concepts (1 while you are below 60% recent accuracy on a concept in
+  progress), then continues concepts in progress, then fills with other ready,
+  known, and finally later concepts. Later concepts stay playable from the map;
+  nothing is locked. The Play home shows "Your path" with the next new
+  concepts, and the card counter tags each card as new concept, review,
+  refresher or retry.
+- Concept-level gating: a card's Know first list (every option's
+  prerequisites) is checked against the concepts you have met (understood
+  topics, explanations you read, cards you answered). Auto-sessions serve cards
+  that bring at most 2 unmet concepts; cards with more are held back unless
+  nothing else can fill the session. The card marks unmet concepts as "New to
+  you".
+- Review mix: scheduled reviews come first but fill at most half a session, so
+  a review backlog never stops new learning (overflow stays due). When nothing
+  is due, sessions of 6+ cards add one refresher from a known concept, the
+  card you are most likely to be forgetting.
 - Desirable-difficulty pacing: recent answers (last 10 per topic) steer each
   topic's difficulty toward the 60-80% accuracy band
 - Due reviews are ordered by predicted-recall risk (FSRS R = e^(-t/S)), not

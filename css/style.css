@@ -530,6 +530,7 @@ p { line-height: 1.6; }
 .card-meta #card-requirements { max-width: 40ch; border: 0; background: transparent; }
 .card-meta #consecutive-correct, .card-meta #session-timer { border: 0; background: transparent; }
 .card-prerequisites { margin: 0 0 16px; padding: 10px 14px; border: 1px solid rgba(74, 88, 214, 0.22); border-left: 3px solid var(--primary); border-radius: 10px; background: var(--primary-bg); font-size: 0.78rem; }
+.card-new-concepts { font-weight: 600; color: var(--warning, #b45309); }
 .session-layout { gap: 24px; }
 .session-diagram { border: 1px solid var(--card-border); border-radius: 18px; background: var(--card-bg); box-shadow: 0 14px 34px var(--stat-shadow); }
 .diagram-panel-header { padding: 16px 0 8px; color: var(--heading); }
