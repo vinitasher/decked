@@ -1,7 +1,12 @@
 /* Cloudflare Pages Function — generate flash cards using OpenCode Go */
 
 import { resolveEntitlement } from '../shared/entitlement.js';
-import { CARD_MODEL_SEQUENCE } from '../shared/model-routing.js';
+import {
+  CARD_MODEL_SEQUENCE,
+  OPENCODE_CHAT_URL,
+  newOpencodeSessionId,
+  opencodeHeaders
+} from '../shared/model-routing.js';
 import { countScenarioRequirements, difficultyFromScenario } from '../shared/requirement-count.js';
 import { getOptionPrerequisites } from '../shared/production-option-prerequisites.js';
 import {
@@ -399,17 +404,14 @@ export async function onRequest(context) {
     ]);
     let card;
     let lastError = new Error('Card generation provider is temporarily unavailable');
+    const sessionId = newOpencodeSessionId();
 
     for (let attempt = 0; attempt < models.length; attempt++) {
       const attemptCorrect = selectCorrectLetter(context.random);
       const prompt = buildPrompt(topic, difficulty, attemptCorrect);
-      const aiResponse = await fetch('https://opencode.ai/zen/go/v1/chat/completions', {
+      const aiResponse = await fetch(OPENCODE_CHAT_URL, {
         method: 'POST',
-        headers: {
-          Authorization: `Bearer ${env.OPENCODE_API_KEY}`,
-          'Content-Type': 'application/json',
-          'User-Agent': 'opencode/1.18.9'
-        },
+        headers: opencodeHeaders(env.OPENCODE_API_KEY, sessionId),
         body: JSON.stringify({
           model: models[attempt],
           messages: [{ role: 'user', content: prompt }],

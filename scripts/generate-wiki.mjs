@@ -16,12 +16,17 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-import { API_MODEL_SEQUENCE } from '../functions/shared/model-routing.js';
+import {
+  API_MODEL_SEQUENCE,
+  OPENCODE_CHAT_URL,
+  newOpencodeSessionId,
+  opencodeHeaders
+} from '../functions/shared/model-routing.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const API_KEY = process.env.OPENCODE_API_KEY ||
   JSON.parse(readFileSync(join(process.env.HOME, '.local/share/opencode/auth.json'), 'utf8'))['opencode-go']?.key;
-const API_URL = 'https://opencode.ai/zen/go/v1/chat/completions';
+const API_URL = OPENCODE_CHAT_URL;
 
 const LIMIT = process.argv.includes('--limit')
   ? Number(process.argv[process.argv.indexOf('--limit') + 1])
@@ -58,17 +63,13 @@ try {
 const ordered = [...topics].sort();
 
 /* ---- Provider call (same params as the card generator) ---- */
-async function callModel(prompt, model, timeoutMs = 45000) {
+async function callModel(prompt, model, timeoutMs = 45000, sessionId = newOpencodeSessionId()) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(API_URL, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${API_KEY}`,
-        'Content-Type': 'application/json',
-        'User-Agent': 'opencode/1.18.9'
-      },
+      headers: opencodeHeaders(API_KEY, sessionId),
       body: JSON.stringify({
         model,
         messages: [{ role: 'user', content: prompt }],

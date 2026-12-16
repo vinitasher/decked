@@ -13,3 +13,23 @@ export const CLI_MODEL_SEQUENCE = [
   PRIMARY_MODEL,
   `opencode-go/${FALLBACK_MODEL}`
 ];
+
+/* OpenCode Go rejects chat requests that do not carry an x-opencode-session
+   header (400 MissingSessionID) and asks clients to identify themselves with
+   their own user agent. One session id covers one card or entry, including
+   its retries, so the provider can route and cache them together. */
+export const OPENCODE_CHAT_URL = 'https://opencode.ai/zen/go/v1/chat/completions';
+export const OPENCODE_USER_AGENT = 'decked/1.0';
+
+export function newOpencodeSessionId() {
+  return `decked-${crypto.randomUUID()}`;
+}
+
+export function opencodeHeaders(apiKey, sessionId) {
+  return {
+    Authorization: `Bearer ${apiKey}`,
+    'Content-Type': 'application/json',
+    'User-Agent': OPENCODE_USER_AGENT,
+    'x-opencode-session': sessionId
+  };
+}

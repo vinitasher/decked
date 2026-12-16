@@ -699,6 +699,9 @@ directory:
 Generation tries `gpt-5.6-luna` first and uses `deepseek-v4.1-flash` as its
 OpenCode Go fallback when the primary attempt fails validation or the provider
 is unavailable. Further retries remain on the fallback model.
+Every OpenCode Go request sends the `decked/1.0` user agent and an
+`x-opencode-session` id shared by one card's attempts; Go rejects chat
+requests without that header (`400 MissingSessionID`).
 Each generation attempt designates a uniformly selected correct letter from
 A-D, and model output is rejected unless it follows that prompt contract.
 
