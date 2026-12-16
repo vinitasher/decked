@@ -1,7 +1,19 @@
 /* System Design Flashcards — main application logic */
 
-const SERVER_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-  ? 'http://localhost:3456' : '';
+/* The native shells serve bundled assets from capacitor://localhost (iOS)
+   or https://localhost (Android), so they must be checked before the local
+   dev-server rule and always call the production API. */
+const IS_NATIVE_APP = typeof DeckedPlatform !== 'undefined' && DeckedPlatform.isNative;
+const SERVER_BASE = IS_NATIVE_APP ? DeckedPlatform.productionOrigin
+  : window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? 'http://localhost:3456' : '';
+
+/* Store builds cannot link to Stripe checkout, so purchase buttons are
+   omitted there. Pro bought on the web still unlocks after sign-in. */
+function upgradeButton(label, classes = 'btn btn-sm btn-primary') {
+  if (IS_NATIVE_APP && !DeckedPlatform.allowsWebCheckout) return '';
+  return `<button class="${classes}" type="button" onclick="APP.upgradeToPro()">${label}</button>`;
+}
 
 /* Screens that are URL-addressable via hash routes (#/welcome, #/search, ...).
    Concept Lab has an index route and a per-concept child route. The wiki and
@@ -307,11 +319,51 @@ async function initAccount() {
     renderQuotaBar();
     if (typeof APP !== 'undefined') APP._onAccountIdentityReady().catch(() => {});
   });
+  if (IS_NATIVE_APP) DeckedPlatform.onAppUrlOpen(handleNativeAuthCallback);
   if (authError) renderAccountError(authError);
   else renderAccountBar();
   renderQuotaBar();
   handleUpgradeReturn();
   if (typeof APP !== 'undefined') await APP._onAccountIdentityReady();
+}
+
+/* Native GitHub sign-in: the OAuth page opens in the system browser (an
+   embedded WebView is refused by GitHub and by store review), then Supabase
+   redirects to the app's custom scheme and the tokens arrive here. */
+async function signInGithubNative() {
+  try {
+    const { data, error } = await supabaseClient.auth.signInWithOAuth({
+      provider: 'github',
+      options: { redirectTo: DeckedPlatform.authCallbackUrl, skipBrowserRedirect: true }
+    });
+    if (error || !data?.url) throw error || new Error('missing sign-in URL');
+    await DeckedPlatform.openExternal(data.url);
+  } catch (_) {
+    renderAccountError('Could not open GitHub sign-in. Please try again.');
+  }
+}
+
+async function handleNativeAuthCallback(url) {
+  const callback = DeckedPlatform.parseAuthCallback(url);
+  if (!callback) return;
+  await DeckedPlatform.closeExternal();
+  if (callback.error) {
+    renderAccountError(callback.error);
+    return;
+  }
+  if (!callback.accessToken || !callback.refreshToken || !supabaseClient) {
+    renderAccountError('Could not complete sign-in. Please try again.');
+    return;
+  }
+  try {
+    const { error } = await supabaseClient.auth.setSession({
+      access_token: callback.accessToken,
+      refresh_token: callback.refreshToken
+    });
+    if (error) throw error;
+  } catch (_) {
+    renderAccountError('Could not complete sign-in. Please try again.');
+  }
 }
 
 function renderAccountError(message) {
@@ -331,7 +383,7 @@ function renderAccountBar() {
   const email = currentSession?.user?.email || '';
   bar.classList.remove('hidden');
   bar.innerHTML = signedIn
-    ? `<span class="account-chip">👤 <span class="account-email">${escHtml(email)}</span>${currentPlan === 'pro' ? ' <span class="plan-badge plan-pro">PRO</span>' : ' <span class="plan-badge">Free</span>'}</span> <button class="btn btn-sm btn-outline" onclick="APP.signOut()">Sign out</button>`
+    ? `<span class="account-chip">👤 <span class="account-email">${escHtml(email)}</span>${currentPlan === 'pro' ? ' <span class="plan-badge plan-pro">PRO</span>' : ' <span class="plan-badge">Free</span>'}</span> <button class="btn btn-sm btn-outline" onclick="APP.signOut()">Sign out</button> <button class="account-delete" type="button" onclick="APP.deleteAccount()">Delete account</button>`
     : `<span class="account-chip">Free: ${appConfig.freeDailyCardLimit} questions per UTC day · existing wiki &amp; experiments</span> <button class="btn btn-sm btn-outline" onclick="APP.signInGithub()">🐙 Sign in with GitHub</button>`;
 }
 
@@ -352,7 +404,7 @@ async function renderQuotaBar() {
     if (data.plan === 'pro') {
       bar.innerHTML = '<span class="quota-text">♾️ Unlimited cards, wiki &amp; generated experiments — Pro</span>';
     } else {
-      bar.innerHTML = `<span class="quota-text">Today: <strong><span id="free-question-usage">${APP._freeQuestionsUsed()}</span>/${appConfig.freeDailyCardLimit}</strong> questions · AI generation requires Pro</span> <button class="btn btn-sm btn-outline" onclick="APP.upgradeToPro()">Upgrade</button>`;
+      bar.innerHTML = `<span class="quota-text">Today: <strong><span id="free-question-usage">${APP._freeQuestionsUsed()}</span>/${appConfig.freeDailyCardLimit}</strong> questions · AI generation requires Pro</span> ${upgradeButton('Upgrade', 'btn btn-sm btn-outline')}`;
     }
   } catch (_) { /* offline — keep the bar hidden */ }
 }
@@ -360,7 +412,8 @@ async function renderQuotaBar() {
 function renderFreeAd() {
   if (typeof FreeAds === 'undefined') return;
   const dashboard = document.getElementById('screen-welcome');
-  FreeAds.render(appConfig.adsense, currentPlanKnown && currentPlan === 'free'
+  const adsAllowed = !IS_NATIVE_APP || DeckedPlatform.allowsWebAds;
+  FreeAds.render(appConfig.adsense, adsAllowed && currentPlanKnown && currentPlan === 'free'
     && dashboard && !dashboard.classList.contains('hidden'));
 }
 
@@ -2686,7 +2739,7 @@ const APP = {
       entry = await this._ensureWiki(parsed.topic);
     } catch (error) {
       const message = error?.code === 'pro_required'
-        ? 'This concept isn’t in Decked’s library yet, and writing a new one needs Pro. <button class="btn btn-sm btn-primary" type="button" onclick="APP.upgradeToPro()">Upgrade to Pro</button>'
+        ? 'This concept isn’t in Decked’s library yet, and writing a new one needs Pro. ' + upgradeButton('Upgrade to Pro')
         : error?.code === 'quota_exceeded'
           ? 'You’ve reached today’s generation limit. Try again after midnight UTC.'
           : 'Couldn’t add that concept right now. Nothing was added; please try again.';
@@ -4389,6 +4442,7 @@ const APP = {
 
   signInGithub() {
     if (!supabaseClient) return;
+    if (IS_NATIVE_APP) return signInGithubNative();
     supabaseClient.auth.signInWithOAuth({ provider: 'github', redirectTo: getOAuthRedirectUrl() });
   },
 
@@ -4396,8 +4450,29 @@ const APP = {
     if (supabaseClient) supabaseClient.auth.signOut();
   },
 
+  /* Permanent account deletion (required in-app by both app stores). Data
+     kept on this device stays until the learner clears it. */
+  async deleteAccount() {
+    if (!currentSession?.access_token) return;
+    const confirmed = window.confirm('Delete your Decked account? This cancels any Pro subscription and permanently removes your synced progress and sign-in. This cannot be undone.');
+    if (!confirmed) return;
+    try {
+      const response = await fetch(`${SERVER_BASE}/api/account`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${currentSession.access_token}` }
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error || 'Could not delete your account. Please try again.');
+      if (supabaseClient) await supabaseClient.auth.signOut().catch(() => {});
+      this._gameToast('Your account was deleted.');
+    } catch (error) {
+      renderAccountError(error.message || 'Could not delete your account. Please try again.');
+    }
+  },
+
   async upgradeToPro() {
     const banner = document.getElementById('upgrade-banner');
+    if (IS_NATIVE_APP && !DeckedPlatform.allowsWebCheckout) return;
     if (!currentSession?.access_token) {
       if (banner) {
         banner.classList.remove('hidden');
@@ -4439,7 +4514,7 @@ const APP = {
     const banner = document.getElementById('upgrade-banner');
     if (!banner) return;
     banner.classList.remove('hidden');
-    banner.innerHTML = 'Fresh AI generation requires Pro. You can keep using existing cards, wiki entries, and experiments. <button class="btn btn-sm btn-primary" onclick="APP.upgradeToPro()">Upgrade to Pro</button>';
+    banner.innerHTML = 'Fresh AI generation requires Pro. You can keep using existing cards, wiki entries, and experiments. ' + upgradeButton('Upgrade to Pro');
   },
 
   showQuotaNotice(kind) {
@@ -4447,11 +4522,14 @@ const APP = {
     if (!banner) return;
     banner.classList.remove('hidden');
     if (kind === 'cards') {
-      banner.innerHTML = '📊 Daily card limit reached — <button class="btn btn-sm btn-primary" onclick="APP.upgradeToPro()">Upgrade to Pro</button> for unlimited cards.';
+      banner.innerHTML = IS_NATIVE_APP ? '📊 Daily card limit reached. Your allowance resets at midnight UTC.'
+        : `📊 Daily card limit reached — ${upgradeButton('Upgrade to Pro')} for unlimited cards.`;
     } else if (kind === 'wiki') {
-      banner.innerHTML = '📖 Daily wiki limit reached — <button class="btn btn-sm btn-primary" onclick="APP.upgradeToPro()">Upgrade to Pro</button> for unlimited entries.';
+      banner.innerHTML = IS_NATIVE_APP ? '📖 Daily wiki limit reached. Your allowance resets at midnight UTC.'
+        : `📖 Daily wiki limit reached — ${upgradeButton('Upgrade to Pro')} for unlimited entries.`;
     } else {
-      banner.innerHTML = '🧪 Daily generated-experiment limit reached — <button class="btn btn-sm btn-primary" onclick="APP.upgradeToPro()">Upgrade to Pro</button> for unlimited generated experiments.';
+      banner.innerHTML = IS_NATIVE_APP ? '🧪 Daily generated-experiment limit reached. Your allowance resets at midnight UTC.'
+        : `🧪 Daily generated-experiment limit reached — ${upgradeButton('Upgrade to Pro')} for unlimited generated experiments.`;
     }
   }
 };

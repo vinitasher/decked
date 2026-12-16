@@ -1,0 +1,31 @@
+{
+  "name": "decked",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Decked: system design flash cards, a Cloudflare Pages PWA with Capacitor iOS and Android shells.",
+  "scripts": {
+    "build": "bash build.sh",
+    "build:native": "node scripts/build-native.mjs",
+    "check": "bash check.sh",
+    "cap:sync": "npm run build:native && cap sync",
+    "cap:ios": "npm run cap:sync && cap open ios",
+    "cap:android": "npm run cap:sync && cap open android",
+    "cap:assets": "capacitor-assets generate --ios --android --iconBackgroundColor '#3949ab' --iconBackgroundColorDark '#3949ab' --splashBackgroundColor '#3949ab' --splashBackgroundColorDark '#1a1d2e'"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/browser": "9.0.2",
+    "@capacitor/core": "9.2.0",
+    "@capacitor/ios": "9.2.0",
+    "@supabase/supabase-js": "2.120.1",
+    "mermaid": "11.17.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "9.2.0"
+  }
+}

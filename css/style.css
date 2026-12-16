@@ -1071,3 +1071,15 @@ footer { padding-top: 34px; color: var(--muted); }
   .fx-confetti { display: none; }
   .combo-meter.heat-3 .combo-meter-fill { animation: none; }
 }
+
+/* Notch and home-indicator insets. viewport-fit=cover lets the page draw
+   under the status bar in the iOS/Android shells and in landscape Safari, so
+   keep content inside the safe area. */
+body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+.toast { bottom: calc(20px + env(safe-area-inset-bottom)); }
+.wiki-modal { padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); }
+/* Native shells: no browser chrome above the app, no text-selection callouts
+   on tappable controls, and no rubber-band highlight on taps. */
+html.native-app { -webkit-tap-highlight-color: transparent; }
+html.native-app button, html.native-app .btn { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.account-delete { background: none; border: none; color: var(--muted); text-decoration: underline; padding: 4px 6px; font-size: 0.8rem; cursor: pointer; }

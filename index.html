@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Decked — Daily System Design Practice</title>
 <meta name="description" content="Practice system design by making architecture decisions: pick between trade-offs, read the reasoning, and let adaptive spaced repetition strengthen your weakest topics.">
 <meta property="og:title" content="Decked — Daily System Design Practice">
@@ -497,6 +497,7 @@
   </div>
 </div>
 
+<script src="js/platform.js"></script>
 <script src="js/cards.js"></script>
 <script src="js/free-cards.js"></script>
 <script src="js/wiki.js"></script>
@@ -512,7 +513,7 @@
 <script src="js/ads.js"></script>
 <script src="js/app.js"></script>
 <script>
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && !DeckedPlatform.isNative) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js');
   });
