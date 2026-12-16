@@ -10,7 +10,9 @@
       "NGINX Load Balancer",
       "Java Spring Boot Application",
       "Redis Cluster",
-      "PostgreSQL Database"
+      "PostgreSQL Database",
+      "Memcached Cluster",
+      "Hazelcast Data Grid"
     ],
     "options": [
       {
@@ -88,6 +90,30 @@
         "flows": [
           {
             "from": "Java Spring Boot Application",
+            "to": "Memcached Cluster",
+            "verb": "reads feed cached with 1s TTL",
+            "kind": "sync"
+          },
+          {
+            "from": "Memcached Cluster",
+            "to": "Java Spring Boot Application",
+            "verb": "returns cached feed on hit",
+            "kind": "sync"
+          },
+          {
+            "from": "Java Spring Boot Application",
+            "to": "PostgreSQL Database",
+            "verb": "queries feed on cache miss",
+            "kind": "sync"
+          },
+          {
+            "from": "PostgreSQL Database",
+            "to": "Java Spring Boot Application",
+            "verb": "returns feed rows",
+            "kind": "sync"
+          },
+          {
+            "from": "Java Spring Boot Application",
             "to": "PostgreSQL Database",
             "verb": "writes updates directly",
             "kind": "sync"
@@ -95,14 +121,14 @@
           {
             "from": "PostgreSQL Database",
             "to": "Java Spring Boot Application",
-            "verb": "notifies to invalidate cache asynchronously",
+            "verb": "notifies on content update",
             "kind": "callback"
           },
           {
             "from": "Java Spring Boot Application",
-            "to": "Redis Cluster",
-            "verb": "serves cached feed within 1s TTL",
-            "kind": "sync"
+            "to": "Memcached Cluster",
+            "verb": "invalidates cache asynchronously",
+            "kind": "async"
           }
         ]
       },
@@ -112,15 +138,21 @@
         "prerequisiteTopics": ["in-memory-storage", "replication-cost", "data-durability"],
         "flows": [
           {
-            "from": "Cloudflare CDN",
-            "to": "NGINX Load Balancer",
-            "verb": "forwards requests",
+            "from": "Java Spring Boot Application",
+            "to": "Hazelcast Data Grid",
+            "verb": "reads feed from replicated maps",
             "kind": "sync"
           },
           {
-            "from": "NGINX Load Balancer",
+            "from": "Hazelcast Data Grid",
             "to": "Java Spring Boot Application",
-            "verb": "routes requests",
+            "verb": "returns feed from memory",
+            "kind": "sync"
+          },
+          {
+            "from": "Java Spring Boot Application",
+            "to": "Hazelcast Data Grid",
+            "verb": "writes new content to maps, bypassing PostgreSQL",
             "kind": "sync"
           }
         ]
@@ -207,7 +239,8 @@
       "Node.js",
       "Redis",
       "PostgreSQL",
-      "RabbitMQ"
+      "RabbitMQ",
+      "Apache + MySQL Server"
     ],
     "options": [
       {
@@ -272,10 +305,16 @@
         "prerequisiteTopics": ["vertical-scaling", "capacity-planning", "hardware-cost"],
         "flows": [
           {
-            "from": "Node.js",
-            "to": "PostgreSQL",
-            "verb": "queries directly",
+            "from": "HAProxy",
+            "to": "Apache + MySQL Server",
+            "verb": "routes every request to one instance",
             "kind": "sync"
+          },
+          {
+            "from": "Apache + MySQL Server",
+            "to": "HAProxy",
+            "verb": "returns response",
+            "kind": "callback"
           }
         ]
       },
@@ -887,7 +926,10 @@
           "API Server (Node.js)",
           "Database (CockroachDB)",
           "Cache (Redis Cluster)",
-          "Monitoring (Prometheus)"
+          "Monitoring (Prometheus)",
+          "MySQL Primary + Read Replicas",
+          "MongoDB Sharded Cluster",
+          "Amazon DynamoDB + DAX"
         ],
         "options": [
           {
@@ -897,14 +939,20 @@
             "flows": [
               {
                 "from": "API Server (Node.js)",
-                "to": "Database (CockroachDB)",
-                "verb": "shards writes across shards",
+                "to": "MySQL Primary + Read Replicas",
+                "verb": "writes to app-sharded primary",
                 "kind": "sync"
               },
               {
                 "from": "API Server (Node.js)",
-                "to": "Database (CockroachDB)",
+                "to": "MySQL Primary + Read Replicas",
                 "verb": "reads from read replicas",
+                "kind": "sync"
+              },
+              {
+                "from": "MySQL Primary + Read Replicas",
+                "to": "API Server (Node.js)",
+                "verb": "returns possibly lagging rows",
                 "kind": "sync"
               }
             ]
@@ -935,15 +983,21 @@
             "flows": [
               {
                 "from": "API Server (Node.js)",
-                "to": "Database (CockroachDB)",
-                "verb": "shards writes",
+                "to": "MongoDB Sharded Cluster",
+                "verb": "writes to shards",
                 "kind": "sync"
               },
               {
                 "from": "API Server (Node.js)",
-                "to": "Database (CockroachDB)",
-                "verb": "reads eventually consistent",
+                "to": "MongoDB Sharded Cluster",
+                "verb": "reads eventually consistent data",
                 "kind": "async"
+              },
+              {
+                "from": "MongoDB Sharded Cluster",
+                "to": "API Server (Node.js)",
+                "verb": "returns possibly stale documents",
+                "kind": "sync"
               }
             ]
           },
@@ -954,20 +1008,20 @@
             "flows": [
               {
                 "from": "API Server (Node.js)",
-                "to": "Cache (Redis Cluster)",
+                "to": "Amazon DynamoDB + DAX",
                 "verb": "reads through DAX cache",
                 "kind": "sync"
               },
               {
-                "from": "Cache (Redis Cluster)",
-                "to": "Database (CockroachDB)",
-                "verb": "loads on miss from DynamoDB",
+                "from": "API Server (Node.js)",
+                "to": "Amazon DynamoDB + DAX",
+                "verb": "writes with strong consistency",
                 "kind": "sync"
               },
               {
-                "from": "API Server (Node.js)",
-                "to": "Database (CockroachDB)",
-                "verb": "writes with strong consistency",
+                "from": "Amazon DynamoDB + DAX",
+                "to": "API Server (Node.js)",
+                "verb": "returns items",
                 "kind": "sync"
               }
             ]
@@ -1039,8 +1093,8 @@
     "difficulty": 5,
     "prerequisiteTopics": [
       "read-replication", "replication-lag", "read-after-write-consistency", "tunable-consistency",
-      "local-quorum", "hot-key-caching", "vertical-scaling", "connection-pooling", "queueing-latency",
-      "multi-master-replication", "write-conflicts", "conflict-resolution"
+      "local-quorum", "hot-key-caching", "vertical-scaling", "connection-pooling",
+      "queueing-latency", "multi-master-replication", "write-conflicts", "conflict-resolution"
     ],
     "scenario": "Design a database backend for a social media feed service that handles 1M QPS reads, 10K QPS writes (post creation), with p99 latency <20ms. Total data size is 10TB growing 1TB/month. The service requires strong consistency for read-after-write for user's own posts but can tolerate eventual consistency for others.",
     "nodes": [
@@ -1049,13 +1103,42 @@
       "Redis Cache Cluster",
       "Cassandra Cluster",
       "Application Server",
-      "Prometheus Monitoring"
+      "Prometheus Monitoring",
+      "PostgreSQL Primary + Read Replicas",
+      "Vertically Scaled PostgreSQL",
+      "Multi-master MySQL + Proxy"
     ],
     "options": [
       {
         "id": "A",
         "label": "Single PostgreSQL instance with read replicas, using ephemeral caching",
-        "prerequisiteTopics": ["read-replication", "replication-lag", "read-after-write-consistency"]
+        "prerequisiteTopics": ["read-replication", "replication-lag", "read-after-write-consistency"],
+        "flows": [
+          {
+            "from": "Application Server",
+            "to": "PostgreSQL Primary + Read Replicas",
+            "verb": "writes posts to the single primary",
+            "kind": "sync"
+          },
+          {
+            "from": "Application Server",
+            "to": "PostgreSQL Primary + Read Replicas",
+            "verb": "reads feeds from replicas",
+            "kind": "sync"
+          },
+          {
+            "from": "PostgreSQL Primary + Read Replicas",
+            "to": "Application Server",
+            "verb": "returns rows",
+            "kind": "sync"
+          },
+          {
+            "from": "Application Server",
+            "to": "Redis Cache Cluster",
+            "verb": "caches feeds ephemerally",
+            "kind": "async"
+          }
+        ]
       },
       {
         "id": "B",
@@ -1109,12 +1192,52 @@
       {
         "id": "C",
         "label": "Vertically scaled PostgreSQL with connection pooling and in-memory query cache",
-        "prerequisiteTopics": ["vertical-scaling", "connection-pooling", "queueing-latency"]
+        "prerequisiteTopics": ["vertical-scaling", "connection-pooling", "queueing-latency"],
+        "flows": [
+          {
+            "from": "Application Server",
+            "to": "Vertically Scaled PostgreSQL",
+            "verb": "queries through connection pool",
+            "kind": "sync"
+          },
+          {
+            "from": "Vertically Scaled PostgreSQL",
+            "to": "Application Server",
+            "verb": "serves from in-memory query cache",
+            "kind": "sync"
+          },
+          {
+            "from": "Application Server",
+            "to": "Vertically Scaled PostgreSQL",
+            "verb": "writes posts",
+            "kind": "sync"
+          }
+        ]
       },
       {
         "id": "D",
         "label": "Multi-master MySQL setup with global transaction IDs and proxy layer",
-        "prerequisiteTopics": ["multi-master-replication", "write-conflicts", "conflict-resolution"]
+        "prerequisiteTopics": ["multi-master-replication", "write-conflicts", "conflict-resolution"],
+        "flows": [
+          {
+            "from": "Application Server",
+            "to": "Multi-master MySQL + Proxy",
+            "verb": "writes posts to any master via proxy",
+            "kind": "sync"
+          },
+          {
+            "from": "Application Server",
+            "to": "Multi-master MySQL + Proxy",
+            "verb": "reads feeds via proxy",
+            "kind": "sync"
+          },
+          {
+            "from": "Multi-master MySQL + Proxy",
+            "to": "Application Server",
+            "verb": "returns rows",
+            "kind": "sync"
+          }
+        ]
       }
     ],
     "correct": "B",
@@ -1211,7 +1334,11 @@
       "Istio",
       "NGINX",
       "Kafka",
-      "PostgreSQL"
+      "PostgreSQL",
+      "Datadog",
+      "Prometheus + Thanos, Loki, Jaeger",
+      "AWS CloudWatch",
+      "Elasticsearch"
     ],
     "options": [
       {
@@ -1221,14 +1348,20 @@
         "flows": [
           {
             "from": "Istio",
-            "to": "Kubernetes",
-            "verb": "emits full-granularity traces to agent in",
+            "to": "Datadog",
+            "verb": "sends full-granularity traces",
             "kind": "async"
           },
           {
             "from": "NGINX",
-            "to": "Kubernetes",
-            "verb": "emits access logs to agent in",
+            "to": "Datadog",
+            "verb": "ships every access log",
+            "kind": "async"
+          },
+          {
+            "from": "Kubernetes",
+            "to": "Datadog",
+            "verb": "ships all service logs and traces",
             "kind": "async"
           }
         ]
@@ -1239,27 +1372,33 @@
         "prerequisiteTopics": ["metrics-aggregation", "log-storage", "distributed-tracing"],
         "flows": [
           {
-            "from": "Kubernetes",
+            "from": "Prometheus + Thanos, Loki, Jaeger",
             "to": "Istio",
-            "verb": "scrapes metrics from",
+            "verb": "scrapes mesh metrics",
             "kind": "sync"
           },
           {
-            "from": "Kubernetes",
+            "from": "Prometheus + Thanos, Loki, Jaeger",
             "to": "NGINX",
-            "verb": "scrapes metrics from",
+            "verb": "scrapes metrics",
             "kind": "sync"
           },
           {
             "from": "Istio",
-            "to": "Kubernetes",
-            "verb": "exports traces to Jaeger in",
+            "to": "Prometheus + Thanos, Loki, Jaeger",
+            "verb": "exports traces to Jaeger",
             "kind": "async"
           },
           {
             "from": "NGINX",
-            "to": "Kubernetes",
-            "verb": "streams logs to Loki in",
+            "to": "Prometheus + Thanos, Loki, Jaeger",
+            "verb": "streams logs to Loki",
+            "kind": "async"
+          },
+          {
+            "from": "Kubernetes",
+            "to": "Prometheus + Thanos, Loki, Jaeger",
+            "verb": "streams service logs to Loki",
             "kind": "async"
           }
         ]
@@ -1271,15 +1410,15 @@
         "flows": [
           {
             "from": "Kubernetes",
-            "to": "Istio",
-            "verb": "collects default metrics from",
-            "kind": "sync"
+            "to": "AWS CloudWatch",
+            "verb": "sends default logs and metrics",
+            "kind": "async"
           },
           {
-            "from": "Kubernetes",
-            "to": "NGINX",
-            "verb": "collects default metrics and logs from",
-            "kind": "sync"
+            "from": "NGINX",
+            "to": "AWS CloudWatch",
+            "verb": "sends default access logs",
+            "kind": "async"
           }
         ]
       },
@@ -1303,7 +1442,13 @@
           {
             "from": "Kubernetes",
             "to": "Kafka",
-            "verb": "ships logs to Elasticsearch via",
+            "verb": "ships logs with correlation IDs",
+            "kind": "async"
+          },
+          {
+            "from": "Kafka",
+            "to": "Elasticsearch",
+            "verb": "indexes logs",
             "kind": "async"
           }
         ]
@@ -1312,9 +1457,9 @@
     "correct": "B",
     "explanation": "Option A is incorrect because fully managed services like Datadog charge per ingested GB, making it prohibitively expensive at ~$30,000/month for 600 GB/day of logs and traces. Option C relies on CloudWatch which has limited indexing, resulting in query latencies often exceeding 5 seconds, failing the sub-2s requirement. Option D uses a small Elasticsearch cluster that can lose logs under high throughput and lacks built-in distributed tracing, leading to inconsistent observability data. Option B wins by combining Prometheus with Thanos for efficient metric storage, Loki on S3 for cheap log storage, and Jaeger for structured tracing, all self-hosted to balance performance and cost.",
     "prerequisiteTopics": [
-      "ingestion-cost", "retention-cost", "granularity-vs-cost", "metrics-aggregation", "log-storage",
-      "distributed-tracing", "log-indexing", "query-latency", "default-config-limits", "log-shipping",
-      "correlation-ids", "trace-reconstruction"
+      "ingestion-cost", "retention-cost", "granularity-vs-cost", "metrics-aggregation",
+      "log-storage", "distributed-tracing", "log-indexing", "query-latency",
+      "default-config-limits", "log-shipping", "correlation-ids", "trace-reconstruction"
     ],
     "flows": [
       {
@@ -1374,20 +1519,10 @@
         "topic": "observability",
         "difficulty": 5,
         "prerequisiteTopics": [
-          "head-based-sampling",
-          "trace-context-propagation",
-          "kafka-buffering",
-          "sampling-bias",
-          "span-storage-cost",
-          "hot-warm-tiering",
-          "trace-id-indexing",
-          "metric-cardinality",
-          "tail-based-sampling",
-          "data-partitioning",
-          "probabilistic-sampling",
-          "latency-filtering",
-          "query-latency",
-          "correlation-ids"
+          "head-based-sampling", "trace-context-propagation", "kafka-buffering", "sampling-bias",
+          "span-storage-cost", "hot-warm-tiering", "trace-id-indexing", "metric-cardinality",
+          "tail-based-sampling", "data-partitioning", "probabilistic-sampling", "latency-filtering",
+          "query-latency", "correlation-ids"
         ],
         "scenario": "A microservices checkout platform handles 50k requests/s at p99 100ms. Each request generates ~15 spans, so the tracing pipeline receives 750k spans/s. The team wants 30-day trace retention and sub-second trace queries, but the storage budget is only $10k/month. Design an observability pipeline that balances trace fidelity, query latency, and cost.",
         "nodes": [
@@ -1402,12 +1537,7 @@
           {
             "id": "A",
             "label": "Distributed head-based sampling with 1% trace-ID consistent rate, Kafka transport, Jaeger storage, 30-day retention.",
-            "prerequisiteTopics": [
-              "head-based-sampling",
-              "trace-context-propagation",
-              "kafka-buffering",
-              "sampling-bias"
-            ],
+            "prerequisiteTopics": ["head-based-sampling", "trace-context-propagation", "kafka-buffering", "sampling-bias"],
             "flows": [
               {
                 "from": "OpenTelemetry Collector",
@@ -1456,12 +1586,7 @@
           {
             "id": "B",
             "label": "No sampling; ship every span through Kafka to Jaeger with 30-day hot storage and full-fidelity metrics.",
-            "prerequisiteTopics": [
-              "span-storage-cost",
-              "hot-warm-tiering",
-              "trace-id-indexing",
-              "metric-cardinality"
-            ],
+            "prerequisiteTopics": ["span-storage-cost", "hot-warm-tiering", "trace-id-indexing", "metric-cardinality"],
             "flows": [
               {
                 "from": "OpenTelemetry Collector",
@@ -1510,12 +1635,7 @@
           {
             "id": "C",
             "label": "Tail-based sampling at OpenTelemetry Collector with consistent hash by trace ID, error-aware dynamic rate, 7-day hot storage plus derived metrics.",
-            "prerequisiteTopics": [
-              "tail-based-sampling",
-              "data-partitioning",
-              "trace-id-indexing",
-              "metric-cardinality"
-            ],
+            "prerequisiteTopics": ["tail-based-sampling", "data-partitioning", "trace-id-indexing", "metric-cardinality"],
             "flows": [
               {
                 "from": "OpenTelemetry Collector",
@@ -1564,12 +1684,7 @@
           {
             "id": "D",
             "label": "Edge/ingest-time probabilistic sampling of last 10% volume and keep only spans >50ms; query traces directly in Jaeger, no derived metrics.",
-            "prerequisiteTopics": [
-              "probabilistic-sampling",
-              "latency-filtering",
-              "query-latency",
-              "correlation-ids"
-            ],
+            "prerequisiteTopics": ["probabilistic-sampling", "latency-filtering", "query-latency", "correlation-ids"],
             "flows": [
               {
                 "from": "OpenTelemetry Collector",
@@ -1660,7 +1775,10 @@
           "Order API (Spring Boot)",
           "Queue System",
           "Worker Pool (Python Celery)",
-          "Order Database (PostgreSQL)"
+          "Order Database (PostgreSQL)",
+          "Redis List",
+          "AWS SQS + Dead Letter Queue",
+          "Apache Kafka"
         ],
         "options": [
           {
@@ -1669,13 +1787,19 @@
             "prerequisiteTopics": ["durable-queues", "polling-consumers", "message-loss"],
             "flows": [
               {
-                "from": "Worker Pool (Python Celery)",
-                "to": "Queue System",
-                "verb": "polls (BRPOP) for new orders",
+                "from": "Order API (Spring Boot)",
+                "to": "Redis List",
+                "verb": "pushes order onto list",
                 "kind": "sync"
               },
               {
-                "from": "Queue System",
+                "from": "Worker Pool (Python Celery)",
+                "to": "Redis List",
+                "verb": "polls with BRPOP",
+                "kind": "sync"
+              },
+              {
+                "from": "Redis List",
                 "to": "Worker Pool (Python Celery)",
                 "verb": "returns queued order",
                 "kind": "sync"
@@ -1688,14 +1812,26 @@
             "prerequisiteTopics": ["dead-letter-queues", "auto-scaling-workers", "at-least-once-delivery"],
             "flows": [
               {
-                "from": "Queue System",
+                "from": "Order API (Spring Boot)",
+                "to": "AWS SQS + Dead Letter Queue",
+                "verb": "sends order message",
+                "kind": "async"
+              },
+              {
+                "from": "AWS SQS + Dead Letter Queue",
                 "to": "Worker Pool (Python Celery)",
                 "verb": "delivers messages",
                 "kind": "async"
               },
               {
                 "from": "Worker Pool (Python Celery)",
-                "to": "Queue System",
+                "to": "Order Database (PostgreSQL)",
+                "verb": "checks idempotency and updates status",
+                "kind": "sync"
+              },
+              {
+                "from": "Worker Pool (Python Celery)",
+                "to": "AWS SQS + Dead Letter Queue",
                 "verb": "acks (deletes) processed message",
                 "kind": "sync"
               }
@@ -1708,12 +1844,12 @@
             "flows": [
               {
                 "from": "Order API (Spring Boot)",
-                "to": "Queue System",
+                "to": "Apache Kafka",
                 "verb": "publishes to a topic per order type",
                 "kind": "async"
               },
               {
-                "from": "Queue System",
+                "from": "Apache Kafka",
                 "to": "Worker Pool (Python Celery)",
                 "verb": "delivers to single consumer group",
                 "kind": "async"
@@ -1748,11 +1884,11 @@
         ],
         "correct": "B",
         "explanation": "Option A (Redis List) risks losing orders if Redis crashes without persistence, violating at‑least‑once delivery. Option C (Kafka) can achieve at‑least‑once, but its typical tail latency at moderate QPS often exceeds 500 ms, and the cost and complexity of running a Kafka cluster are higher than needed. Option D (PostgreSQL as queue) creates a scalability bottleneck; as traffic spikes, row contention and lock waiting increase latency and cost. Option B (AWS SQS) provides reliable at‑least‑once delivery, built‑in dead letter handling, and auto‑scaling workers can handle spikes without manual intervention, all at a reasonable cost for this workload.",
-    "prerequisiteTopics": [
-      "durable-queues", "polling-consumers", "message-loss", "dead-letter-queues",
-      "auto-scaling-workers", "at-least-once-delivery", "consumer-groups", "topic-partitioning",
-      "tail-latency", "table-as-queue", "row-locking", "contention-bottlenecks"
-    ],
+        "prerequisiteTopics": [
+          "durable-queues", "polling-consumers", "message-loss", "dead-letter-queues",
+          "auto-scaling-workers", "at-least-once-delivery", "consumer-groups", "topic-partitioning",
+          "tail-latency", "table-as-queue", "row-locking", "contention-bottlenecks"
+        ],
         "flows": [
           {
             "from": "End User",
@@ -1813,13 +1949,29 @@
           "Apache Kafka (with per-restaurant partitions)",
           "Redis (for deduplication cache)",
           "Order Processing Workers (Golang)",
-          "PostgreSQL (persistent storage)"
+          "PostgreSQL (persistent storage)",
+          "RabbitMQ (direct exchange)",
+          "Amazon SQS FIFO"
         ],
         "options": [
           {
             "id": "A",
             "label": "Use RabbitMQ with direct exchanges for each restaurant (1 queue per restaurant).",
-            "prerequisiteTopics": ["queue-per-key", "queue-proliferation", "management-overhead"]
+            "prerequisiteTopics": ["queue-per-key", "queue-proliferation", "management-overhead"],
+            "flows": [
+              {
+                "from": "Order Processing Workers (Golang)",
+                "to": "RabbitMQ (direct exchange)",
+                "verb": "publishes to per-restaurant queue",
+                "kind": "async"
+              },
+              {
+                "from": "RabbitMQ (direct exchange)",
+                "to": "Order Processing Workers (Golang)",
+                "verb": "delivers from per-restaurant queue",
+                "kind": "async"
+              }
+            ]
           },
           {
             "id": "B",
@@ -1843,7 +1995,21 @@
           {
             "id": "C",
             "label": "Use Amazon SQS FIFO queues, one per restaurant.",
-            "prerequisiteTopics": ["fifo-queues", "throughput-limits", "ordering-guarantees"]
+            "prerequisiteTopics": ["fifo-queues", "throughput-limits", "ordering-guarantees"],
+            "flows": [
+              {
+                "from": "Order Processing Workers (Golang)",
+                "to": "Amazon SQS FIFO",
+                "verb": "sends to per-restaurant FIFO queue",
+                "kind": "async"
+              },
+              {
+                "from": "Amazon SQS FIFO",
+                "to": "Order Processing Workers (Golang)",
+                "verb": "delivers in FIFO order",
+                "kind": "async"
+              }
+            ]
           },
           {
             "id": "D",

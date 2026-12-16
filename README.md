@@ -194,9 +194,18 @@ decision-based practice with adaptive difficulty.
   reaching diagram rendering. Options without distinct wiring may inherit the
   validated correct-option graph; cards whose options collapse into one
   identical linear topology are also rejected before rendering.
+  Every technology an option names (Memcached, Hazelcast, SQS) must be one of
+  the card's nodes, and the one in the option's headline must be wired into
+  that option's flows, so no option is drawn on another option's component
+  (`functions/shared/option-components.js`). Server caches repair known
+  production cards from `functions/shared/production-option-diagrams.js` and
+  drop any other card that fails the check; `node
+  scripts/repair-option-diagrams.mjs --write` applies the same repairs to the
+  committed snapshots.
   Diagrams use Mermaid flowcharts with parallel branches, callback back-edges,
   verb-labeled edges, and theme-aware colors. Immediately after an answer,
-  every option's wiring is overlaid in one top-to-bottom diagram with a
+  every option's wiring is overlaid in one top-to-bottom diagram, with the
+  shared request path no option redraws shown as neutral context edges, and a
   color-coded legend and a checkmark for the correct option. If Mermaid is
   unavailable or fails to render, the app shows a reload message instead of
   generating a second diagram format.

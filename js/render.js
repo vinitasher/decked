@@ -254,6 +254,17 @@ const Render = {
         }
       }
       edges = [...byKey.values()];
+      // Shared context (the request path from the end user) that no option
+      // redraws stays visible as neutral edges, appended after the option
+      // edges so option link styles keep their indexes.
+      const optionPairs = new Set(edges.map(edge => this._edgeKey(edge)));
+      const contextPairs = new Set();
+      for (const flow of baseEdges) {
+        const key = this._edgeKey(flow);
+        if (optionPairs.has(key) || contextPairs.has(key)) continue;
+        contextPairs.add(key);
+        edges.push({ ...flow, options: [], context: true });
+      }
     } else {
       edges = chosenOptionEdges.length ? chosenOptionEdges
         : correctOptionEdges.length ? correctOptionEdges
@@ -261,8 +272,12 @@ const Render = {
       edges = edges.map(flow => ({ ...flow, options: [] }));
     }
 
+    /* Components used only by edges that are not drawn (another option's
+       Memcached in a single-option view) stay out of the diagram. */
+    const drawnNodes = new Set(edges.flatMap(edge => [edge.from, edge.to]));
     const def = ['flowchart TB'];
     (card?.nodes || []).forEach((name, i) => {
+      if (drawnNodes.size && !drawnNodes.has(name)) return;
       def.push(`n${i}["${this._esc(name)}"]`);
     });
 
@@ -285,7 +300,9 @@ const Render = {
       }
       def.push(`${from} ${dotted ? '-.->' : '-->'}|${this._safeMermaidLabel(label)}| ${to}`);
       let style = null;
-      if (compare) {
+      if (compare && edge.context) {
+        style = 'stroke:#b0bec5,stroke-width:1.5px';
+      } else if (compare) {
         const first = edge.options?.[0];
         const isCorrectEdge = edge.options && edge.options.includes(card.correct);
         style = `stroke:${this.OPTION_COLORS[first] || '#888'},stroke-width:${isCorrectEdge ? 3 : 2}px`;
