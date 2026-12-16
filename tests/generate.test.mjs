@@ -274,12 +274,16 @@ test('cached flow migration drops cards without usable correct-option wiring', a
 test('generation falls back when the primary model is unavailable and caches the card', async () => {
   const originalFetch = globalThis.fetch;
   const models = [];
+  const sessions = [];
   let attempts = 0;
   let cached;
 
-  globalThis.fetch = async (_url, options) => {
+  globalThis.fetch = async (url, options) => {
     attempts++;
     models.push(JSON.parse(options.body).model);
+    assert.equal(url, 'https://opencode.ai/zen/go/v1/chat/completions');
+    assert.equal(options.headers['User-Agent'], 'decked/1.0');
+    sessions.push(options.headers['x-opencode-session']);
     if (attempts === 1) {
       return new Response('model unavailable', { status: 400 });
     }
@@ -308,6 +312,9 @@ test('generation falls back when the primary model is unavailable and caches the
     assert.equal(body.cached, false);
     assert.equal(body.card.id, card.id);
     assert.deepEqual(models, ['gpt-5.6-luna', 'deepseek-v4.1-flash']);
+    // OpenCode Go rejects requests without a session header; retries share one.
+    assert.match(sessions[0], /^decked-[0-9a-f-]{36}$/);
+    assert.equal(sessions[1], sessions[0]);
     assert.equal(cached.key, 'queues:2');
     assert.equal(JSON.parse(cached.value).cards[0].id, card.id);
     assert.deepEqual(

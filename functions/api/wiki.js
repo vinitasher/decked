@@ -3,7 +3,12 @@
    of scripts/generate-wiki.mjs so bulk and lazy entries are interchangeable. */
 
 import { resolveEntitlement } from '../shared/entitlement.js';
-import { API_MODEL_SEQUENCE } from '../shared/model-routing.js';
+import {
+  API_MODEL_SEQUENCE,
+  OPENCODE_CHAT_URL,
+  newOpencodeSessionId,
+  opencodeHeaders
+} from '../shared/model-routing.js';
 import { ensureGeneratedSandbox } from '../shared/generated-sandbox-service.js';
 
 const TOPIC_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -89,19 +94,16 @@ export async function onRequest(context) {
 
   let entry = null;
   let lastError = null;
+  const sessionId = newOpencodeSessionId();
   for (let attempt = 0; attempt < 2 && !entry; attempt++) {
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 45000);
       let aiResponse;
       try {
-        aiResponse = await fetch('https://opencode.ai/zen/go/v1/chat/completions', {
+        aiResponse = await fetch(OPENCODE_CHAT_URL, {
           method: 'POST',
-          headers: {
-            Authorization: `Bearer ${env.OPENCODE_API_KEY}`,
-            'Content-Type': 'application/json',
-            'User-Agent': 'opencode/1.18.9'
-          },
+          headers: opencodeHeaders(env.OPENCODE_API_KEY, sessionId),
           body: JSON.stringify({
             model: API_MODEL_SEQUENCE[attempt],
             messages: [{ role: 'user', content: buildPrompt(topic) }],

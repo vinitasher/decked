@@ -6,7 +6,12 @@
  * never creates concurrent provider requests.
  */
 
-import { API_MODEL_SEQUENCE } from './model-routing.js';
+import {
+  API_MODEL_SEQUENCE,
+  OPENCODE_CHAT_URL,
+  newOpencodeSessionId,
+  opencodeHeaders
+} from './model-routing.js';
 import {
   buildGeneratedSandboxPrompt,
   GENERATED_SANDBOX_MAX_TOPIC_LENGTH,
@@ -72,17 +77,14 @@ export async function writeGeneratedSandbox(env, definition) {
 export async function generateGeneratedSandboxDefinition(env, topic) {
   if (!env?.OPENCODE_API_KEY) throw new Error('Sandbox generation is not configured');
   let lastError = null;
+  const sessionId = newOpencodeSessionId();
   for (let attempt = 0; attempt < API_MODEL_SEQUENCE.length; attempt++) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 45000);
     try {
-      const response = await fetch('https://opencode.ai/zen/go/v1/chat/completions', {
+      const response = await fetch(OPENCODE_CHAT_URL, {
         method: 'POST',
-        headers: {
-          Authorization: `Bearer ${env.OPENCODE_API_KEY}`,
-          'Content-Type': 'application/json',
-          'User-Agent': 'opencode/1.18.9'
-        },
+        headers: opencodeHeaders(env.OPENCODE_API_KEY, sessionId),
         body: JSON.stringify({
           model: API_MODEL_SEQUENCE[attempt],
           messages: [{ role: 'user', content: buildGeneratedSandboxPrompt(topic) }],
