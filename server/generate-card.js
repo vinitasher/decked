@@ -116,7 +116,7 @@ CRITICAL RULES:
 
 const modelSequence = [
   process.env.OPENCODE_MODEL || 'gpt-5.6-luna',
-  'opencode-go/deepseek-v4-flash'
+  'opencode-go/deepseek-v4.1-flash'
 ];
 const opencodeDir = process.env.OPENCODE_DIR || '/home/pi/git/decked';
 const opencodeBin = '/home/pi/.nvm/versions/node/v22.23.1/bin/opencode';

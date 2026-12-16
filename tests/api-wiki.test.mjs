@@ -154,7 +154,7 @@ test('wiki endpoint rejects an entry that violates the schema without caching', 
     assert.equal(response.status, 503);
     assert.equal(cacheWrites, 0);
     assert.equal(providerCalls, 2, 'retries once then gives up');
-    assert.deepEqual(models, ['gpt-5.6-luna', 'deepseek-v4-flash']);
+    assert.deepEqual(models, ['gpt-5.6-luna', 'deepseek-v4.1-flash']);
   } finally {
     globalThis.fetch = originalFetch;
   }

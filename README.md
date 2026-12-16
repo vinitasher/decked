@@ -696,7 +696,7 @@ installed NVM Node 22+ runtime when the shell's default Node is older. If no
 compatible runtime is installed, run `nvm install 22` once. Deploy from this
 directory:
 
-Generation tries `gpt-5.6-luna` first and uses `deepseek-v4-flash` as its
+Generation tries `gpt-5.6-luna` first and uses `deepseek-v4.1-flash` as its
 OpenCode Go fallback when the primary attempt fails validation or the provider
 is unavailable. Further retries remain on the fallback model.
 Each generation attempt designates a uniformly selected correct letter from
@@ -772,7 +772,7 @@ the current session, which remains available through Resume Unfinished Session.
 Unknown wiki topics are **lazily generated on first view** by
 `functions/api/wiki.js` and cached in the `WIKI_CACHE` Cloudflare KV binding
 for ~30 days (2592000 s), mirroring the `generate-wiki.mjs` schema and
-provider settings (`gpt-5.6-luna` first, `deepseek-v4-flash` fallback,
+provider settings (`gpt-5.6-luna` first, `deepseek-v4.1-flash` fallback,
 thinking disabled). Cached entries are served without a generation call, so
 each concept is generated at most once per cache window.
 

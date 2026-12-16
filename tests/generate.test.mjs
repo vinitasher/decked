@@ -103,16 +103,16 @@ test('correct-letter selection maps four equal intervals and safe boundaries to 
 });
 
 test('generated content uses Luna first and DeepSeek as the fallback', () => {
-  assert.deepEqual(API_MODEL_SEQUENCE, ['gpt-5.6-luna', 'deepseek-v4-flash']);
+  assert.deepEqual(API_MODEL_SEQUENCE, ['gpt-5.6-luna', 'deepseek-v4.1-flash']);
   assert.deepEqual(CARD_MODEL_SEQUENCE, [
     'gpt-5.6-luna',
-    'deepseek-v4-flash',
-    'deepseek-v4-flash',
-    'deepseek-v4-flash'
+    'deepseek-v4.1-flash',
+    'deepseek-v4.1-flash',
+    'deepseek-v4.1-flash'
   ]);
   assert.deepEqual(CLI_MODEL_SEQUENCE, [
     'gpt-5.6-luna',
-    'opencode-go/deepseek-v4-flash'
+    'opencode-go/deepseek-v4.1-flash'
   ]);
   assert.deepEqual(localGenerator.modelSequence, CLI_MODEL_SEQUENCE);
   assert.deepEqual(flowModelSequence, CLI_MODEL_SEQUENCE);
@@ -307,7 +307,7 @@ test('generation falls back when the primary model is unavailable and caches the
     assert.equal(response.status, 200);
     assert.equal(body.cached, false);
     assert.equal(body.card.id, card.id);
-    assert.deepEqual(models, ['gpt-5.6-luna', 'deepseek-v4-flash']);
+    assert.deepEqual(models, ['gpt-5.6-luna', 'deepseek-v4.1-flash']);
     assert.equal(cached.key, 'queues:2');
     assert.equal(JSON.parse(cached.value).cards[0].id, card.id);
     assert.deepEqual(
