@@ -5,7 +5,7 @@
    Topic universe = union of TOPIC_CATALOG prerequisites, every card/option
    prerequisiteTopic, and the production card cache.
 
-   Provider: opencode zen API (gpt-5.6-luna first, deepseek-v4-flash fallback,
+   Provider: opencode zen API (gpt-5.6-luna first, deepseek-v4.1-flash fallback,
    thinking disabled — same configuration as the card generator). Requests run
    3-at-a-time with one retry each; results are validated against the wiki
    schema before write.
