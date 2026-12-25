@@ -18,7 +18,7 @@ function upgradeButton(label, classes = 'btn btn-sm btn-primary') {
 /* Screens that are URL-addressable via hash routes (#/welcome, #/search, ...).
    Concept Lab has an index route and a per-concept child route. The wiki and
    sandbox routes remain compatibility aliases for the child surface. */
-const SCREEN_ROUTES = ['welcome', 'create', 'session', 'session-end', 'history', 'search', 'bookmarks', 'learning-path', 'concepts', 'concept', 'wiki', 'sandbox', 'stats', 'design-decisions', 'design-decision'];
+const SCREEN_ROUTES = ['welcome', 'create', 'session', 'session-end', 'history', 'search', 'bookmarks', 'learning-path', 'concepts', 'concept', 'wiki', 'sandbox', 'stats', 'design-decisions', 'design-decision', 'learn', 'learn-session'];
 
 /* A visible challenge ladder gives the adaptive planner a learner-facing
    progression. Thresholds are deliberately modest: level changes require
@@ -867,6 +867,7 @@ const APP = {
       || Object.keys(profile.topicAccuracy || {}).length > 0
       || Object.keys(profile._topicCardSeen || {}).length > 0
       || (profile.seenScenarioFingerprints || []).length > 0
+      || (profile.learning?.goals || []).length > 0
       || Number(profile.sandbox?.runs) > 0
       || Number(profile.totalSessions) > 0
       || Number(profile.totalAnswered) > 0
@@ -1841,6 +1842,26 @@ const APP = {
     actionsEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   },
 
+  /* Count one answer toward today's allowance and the day streak. */
+  _recordStudyDay() {
+    const today = new Date().toISOString().split('T')[0];
+    this.profile.dailyAnswers = this.profile.dailyAnswers || {};
+    this.profile.dailyAnswers[today] = (Number(this.profile.dailyAnswers[today]) || 0) + 1;
+    const freeUsage = document.getElementById('free-question-usage');
+    if (freeUsage) freeUsage.textContent = this._freeQuestionsUsed();
+    if (this.profile.streaks.lastDate === today) {
+      // already counted today
+    } else if (this.profile.streaks.lastDate === this._yesterday()) {
+      this.profile.streaks.current++;
+      this.profile.streaks.lastDate = today;
+    } else {
+      this.profile.streaks.current = 1;
+      this.profile.streaks.lastDate = today;
+    }
+    this.profile.streaks.best = Math.max(this.profile.streaks.best, this.profile.streaks.current);
+    localStorage.setItem('sdf_last_study_date', today);
+  },
+
   rateConfidence(confidence) {
     if (!this._canPractice()) { this.exitSession(); return; }
     if (this._confidenceSubmitted || !Number.isInteger(confidence) || confidence < 1 || confidence > 4) {
@@ -1898,22 +1919,7 @@ const APP = {
     this.profile.totalAnswered++;
     if (correct) this.profile.totalCorrect++;
     this._saveSessionState();
-    const today = new Date().toISOString().split('T')[0];
-    this.profile.dailyAnswers = this.profile.dailyAnswers || {};
-    this.profile.dailyAnswers[today] = (Number(this.profile.dailyAnswers[today]) || 0) + 1;
-    const freeUsage = document.getElementById('free-question-usage');
-    if (freeUsage) freeUsage.textContent = this._freeQuestionsUsed();
-    if (this.profile.streaks.lastDate === today) {
-      // already counted today
-    } else if (this.profile.streaks.lastDate === this._yesterday()) {
-      this.profile.streaks.current++;
-      this.profile.streaks.lastDate = today;
-    } else {
-      this.profile.streaks.current = 1;
-      this.profile.streaks.lastDate = today;
-    }
-    this.profile.streaks.best = Math.max(this.profile.streaks.best, this.profile.streaks.current);
-    localStorage.setItem('sdf_last_study_date', today);
+    this._recordStudyDay();
     // show consecutive correct streak
     // The combo meter shows the streak; this badge shows the XP just earned.
     const streakEl = document.getElementById('consecutive-correct');
@@ -3097,6 +3103,10 @@ const APP = {
       else this.showDesignDecisions();
     } else if (route === 'history') {
       this.showHistory();
+    } else if (route === 'learn') {
+      this.showLearnGoal?.();
+    } else if (route === 'learn-session') {
+      this.resumeLearnSession?.();
     }
   },
 
@@ -3149,6 +3159,7 @@ const APP = {
     this.renderGoal();
     this.renderChallengeLadder();
     this.renderGameHud();
+    this.renderLearnHome?.();
     // show resume button if session state exists
     const resumeBtn = document.getElementById('resume-btn');
     if (resumeBtn) resumeBtn.classList.toggle('hidden', !localStorage.getItem(this._resumeStorageKey()));
@@ -4454,6 +4465,7 @@ const APP = {
       ${related ? `<h3>Related concepts</h3><div class="wiki-related">${related}</div>` : ''}
       ${pathBlock}
       ${practiceAdded}
+      <p class="concept-learn"><button class="btn btn-sm btn-outline" type="button" onclick="APP.startGoalForConcept('${this._escapeHtml(entry.topic)}')">🎯 Learn this from the ground up</button></p>
       ${sandboxCallout}`;
   },
 

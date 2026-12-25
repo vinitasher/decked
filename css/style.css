@@ -1094,3 +1094,70 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-a
 html.native-app { -webkit-tap-highlight-color: transparent; }
 html.native-app button, html.native-app .btn { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .account-delete { background: none; border: none; color: var(--muted); text-decoration: underline; padding: 4px 6px; font-size: 0.8rem; cursor: pointer; }
+
+/* ——— Learning goals ——— */
+.learn-home, .learn-panel { margin: 0 0 20px; padding: 18px; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 14px; }
+.learn-home { margin-top: 20px; }
+.learn-form .btn { flex: none; }
+.learn-goal-card > .btn { align-self: flex-start; }
+.learn-home > p { color: var(--muted-text); font-size: 0.92rem; }
+.learn-form { display: flex; gap: 10px; }
+.learn-form input { flex: 1 1 auto; min-width: 0; padding: 12px 14px; border: 1px solid var(--card-border); border-radius: 10px; background: var(--bg); color: var(--fg); font: inherit; }
+.learn-home .learn-home-note, .learn-hint, .learn-disclaimer { margin: 10px 0 0; color: var(--muted-text); font-size: 0.8rem; }
+#learn-review-btn { margin-top: 14px; }
+.learn-goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin: 14px 0 0; list-style: none; }
+.learn-goals:empty { display: none; }
+.learn-goal-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--card-border); border-radius: 12px; }
+.learn-goal-open { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 0; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+.learn-goal-open strong { color: var(--heading); }
+.learn-goal-open > span:not(.learn-bar) { color: var(--muted-text); font-size: 0.82rem; }
+.learn-bar { display: block; width: 100%; height: 8px; overflow: hidden; background: var(--topic-bar-bg); border-radius: 4px; }
+.learn-bar > span { display: block; height: 100%; background: var(--success); transition: width 0.3s; }
+.learn-next-note { margin: 0; color: var(--muted-text); font-size: 0.86rem; }
+.learn-back { align-self: flex-start; margin: 8px 0 16px; }
+#screen-learn, #screen-learn-session { width: 100%; max-width: 780px; margin: 0 auto; }
+.learn-panel > * + * { margin-top: 12px; }
+.learn-panel p { margin-bottom: 0; }
+.learn-panel h2 { margin-bottom: 0; }
+.learn-panel .btn { margin-right: 8px; }
+.learn-path { margin: 0; padding: 0; list-style: none; counter-reset: learn; }
+.learn-concept { margin: 0 0 10px; border: 1px solid var(--card-border); border-left: 5px solid var(--topic-bar-bg); border-radius: 12px; background: var(--card-bg); counter-increment: learn; }
+.learn-concept.is-ready, .learn-concept.is-learning { border-left-color: var(--primary); }
+.learn-concept.is-learned, .learn-concept.is-mastered, .learn-concept.is-known { border-left-color: var(--success); }
+.learn-concept summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 13px 16px; cursor: pointer; }
+.learn-concept summary::before { content: counter(learn) "."; min-width: 1.4em; color: var(--muted-text); }
+.learn-concept-title { flex: 1 1 12em; color: var(--heading); font-weight: 700; }
+.learn-status { color: var(--muted-text); font-size: 0.8rem; }
+.learn-concept details > :not(summary) { margin: 0 16px 12px; }
+.learn-concept.is-later .learn-concept-title { font-weight: 500; }
+.learn-needs { color: var(--muted-text); font-size: 0.86rem; }
+.learn-objectives { list-style: none; }
+.learn-objectives li { margin: 5px 0; font-size: 0.9rem; line-height: 1.45; }
+.learn-plain-list { margin-left: 20px; line-height: 1.55; }
+.learn-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; }
+.learn-remove { margin: 14px 0; padding: 6px 0; border: 0; background: none; color: var(--muted-text); font: inherit; font-size: 0.82rem; text-decoration: underline; cursor: pointer; }
+.learn-session-top { display: flex; align-items: center; gap: 14px; margin: 8px 0 24px; }
+.learn-session-top .btn { flex: none; }
+#learn-session-counter { min-width: 3.5em; color: var(--muted-text); font-size: 0.86rem; text-align: right; }
+.learn-session-content h1:focus { outline: none; }
+.learn-intro { color: var(--muted-text); }
+.learn-body { font-size: 1.05rem; }
+.learn-body p { line-height: 1.7; }
+.learn-example { margin: 18px 0 0; padding: 14px 16px; background: var(--primary-bg); border-radius: 12px; }
+.learn-example p { margin: 6px 0 0; }
+.learn-question { font-size: 1.2rem; line-height: 1.5; }
+.learn-options { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
+.learn-option { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--card-border); border-radius: 12px; background: var(--card-bg); color: var(--fg); font: inherit; line-height: 1.45; text-align: left; cursor: pointer; }
+.learn-option:hover:not(:disabled) { border-color: var(--primary); }
+.learn-option:disabled { cursor: default; }
+.learn-option.correct { border-color: var(--success); background: var(--success-bg); }
+.learn-option.incorrect { border-color: var(--danger); background: var(--danger-bg); }
+.learn-feedback { padding: 14px 16px; border-left: 4px solid var(--danger); border-radius: 10px; background: var(--card-bg); }
+.learn-feedback.correct { border-left-color: var(--success); }
+.learn-feedback p { margin: 8px 0 0; }
+.learn-feedback summary { margin-top: 12px; color: var(--primary); cursor: pointer; font-weight: 600; }
+.learn-mastered { padding: 14px 16px; background: var(--success-bg); border-radius: 12px; font-weight: 700; }
+.learn-loading { height: 6px; overflow: hidden; background: var(--topic-bar-bg); border-radius: 3px; }
+.learn-loading span { display: block; width: 35%; height: 100%; background: var(--primary); border-radius: 3px; animation: learn-loading 1.4s ease-in-out infinite alternate; }
+@keyframes learn-loading { from { transform: translateX(0); } to { transform: translateX(186%); } }
+@media (prefers-reduced-motion: reduce) { .learn-loading span { width: 100%; animation: none; opacity: 0.5; } }

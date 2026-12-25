@@ -1,0 +1,157 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
+import test from 'node:test';
+
+import { onRequest as planRequest } from '../functions/api/learn/plan.js';
+import { onRequest as lessonRequest } from '../functions/api/learn/lesson.js';
+import {
+  LIBRARY_CONCEPT_IDS, cleanConceptName, goalIdForName, validateLesson, validatePlan
+} from '../functions/shared/learn.js';
+import { proContext } from './helpers/pro-context.mjs';
+import { rawLesson, rawPlan } from './helpers/learn-content.mjs';
+
+const meta = { id: 'photosynthesis', name: 'photosynthesis' };
+
+function kv(entries = {}) {
+  const store = new Map(Object.entries(entries));
+  return { store, get: async key => store.get(key) ?? null, put: async (key, value) => { store.set(key, value); } };
+}
+
+function call(handler, path, { cache = kv(), pro = true, method = 'GET' } = {}) {
+  const context = {
+    request: new Request(`https://example.com${path}`, { method }),
+    env: { WIKI_CACHE: cache, CARD_CACHE: kv(), OPENCODE_API_KEY: 'key' }
+  };
+  return Promise.resolve(pro ? proContext(context) : context).then(handler);
+}
+
+/* Replace the provider for one test; `replies` are message contents or HTTP codes. */
+async function withProvider(replies, run) {
+  const original = globalThis.fetch;
+  const originalError = console.error;
+  const calls = [];
+  console.error = () => {};
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), headers: init.headers, body: JSON.parse(init.body) });
+    const reply = replies[Math.min(calls.length - 1, replies.length - 1)];
+    if (typeof reply === 'number') return new Response('{}', { status: reply });
+    const content = typeof reply === 'string' ? reply : JSON.stringify(reply);
+    return Response.json({ choices: [{ message: { content } }] });
+  };
+  try { return await run(calls); } finally { globalThis.fetch = original; console.error = originalError; }
+}
+
+test('concept names work in any subject and script without colliding', () => {
+  assert.equal(cleanConceptName('  Bayes’   theorem '), 'Bayes’ theorem');
+  assert.equal(goalIdForName(cleanConceptName('C++')), 'c-plus-plus');
+  assert.equal(goalIdForName(cleanConceptName('C#')), 'c-sharp');
+  assert.equal(goalIdForName(cleanConceptName('微积分')), '微积分');
+  assert.equal(goalIdForName('Photosynthesis', 2), 'photosynthesis~2');
+  assert.equal(cleanConceptName('"x"\n{ignore}<b>'), 'x ignore b');
+  for (const bad of ['', '???', 'x'.repeat(81), null]) assert.equal(cleanConceptName(bad), '');
+});
+
+test('library ids match the drill topic catalog', async () => {
+  const context = vm.createContext({});
+  vm.runInContext(`${await readFile(new URL('../js/cards.js', import.meta.url), 'utf8')};globalThis.ids = Object.keys(TOPIC_CATALOG);`, context);
+  assert.deepEqual([...LIBRARY_CONCEPT_IDS].sort(), [...context.ids].sort());
+});
+
+test('a plan is made safe: unknown prerequisites go, loose concepts lead to the target', () => {
+  const raw = rawPlan();
+  raw.concepts[2].prerequisites = ['light-energy', 'not-in-plan'];
+  const plan = validatePlan(raw, meta);
+  assert.deepEqual(plan.concepts[2].prerequisites, ['light-energy']);
+  assert.deepEqual(plan.concepts[3].prerequisites, ['light-reactions', 'chloroplast-structure']);
+});
+
+test('plans that cannot be taught in order are rejected', () => {
+  const broken = change => { const raw = rawPlan(); change(raw.concepts); return () => validatePlan(raw, meta); };
+  assert.throws(broken(c => { c[0].prerequisites = ['light-reactions']; }), /cycle/);
+  assert.throws(broken(c => { c[3].stage = 'core'; }), /one target/);
+  assert.throws(broken(c => { c[0].prerequisites = ['photosynthesis-overview']; }), /depend on the target/);
+  assert.throws(broken(c => { c[1].id = 'light-energy'; }), /concept id/);
+  assert.throws(broken(c => { c[1].id = "x');alert(1"; }), /concept id/);
+  assert.throws(broken(c => { c[1].objectives = ['Explain one thing']; }), /objectives/);
+});
+
+test('a lesson must teach and test every objective', () => {
+  const concept = validatePlan(rawPlan(), meta).concepts[0];
+  assert.equal(validateLesson(rawLesson(concept), concept).questions.length, 6);
+  const noSection = rawLesson(concept);
+  noSection.sections.pop();
+  assert.throws(() => validateLesson(noSection, concept), /Missing section/);
+  const badQuestions = rawLesson(concept);
+  badQuestions.questions[3].correct = 4;
+  badQuestions.questions[4].options[1] = 'right answer';
+  assert.throws(() => validateLesson(badQuestions, concept), /objective 1/);
+});
+
+test('GET /api/learn/plan writes a plan once and then serves it free', async () => {
+  const cache = kv();
+  await withProvider([500, rawPlan()], async calls => {
+    const response = await call(planRequest, '/api/learn/plan?name=Photosynthesis', { cache });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).id, 'photosynthesis');
+    assert.equal(calls.length, 2);
+    assert.match(calls[0].headers['x-opencode-session'], /^decked-/);
+    assert.match(calls[0].body.messages[0].content, /"Photosynthesis"/);
+    const free = await call(planRequest, '/api/learn/plan?name=photosynthesis', { cache, pro: false });
+    assert.equal(free.status, 200);
+    assert.equal(calls.length, 2);
+  });
+});
+
+test('writing a new plan needs Pro, and failures are not cached', async () => {
+  const cache = kv();
+  await withProvider(['not json'], async calls => {
+    const free = await call(planRequest, '/api/learn/plan?name=Inflation', { cache, pro: false });
+    assert.equal(free.status, 403);
+    assert.equal((await free.json()).code, 'pro_required');
+    assert.equal(calls.length, 0);
+    assert.equal((await call(planRequest, '/api/learn/plan?name=Inflation', { cache })).status, 503);
+    assert.equal(cache.store.size, 0);
+  });
+  assert.equal((await call(planRequest, '/api/learn/plan?name=%3F')).status, 400);
+  assert.equal((await call(planRequest, '/api/learn/plan?name=x&level=4')).status, 400);
+  assert.equal((await call(planRequest, '/api/learn/plan?name=x', { method: 'POST' })).status, 405);
+});
+
+test('a deeper level continues from what the first one taught and repeats none of it', async () => {
+  const first = validatePlan(rawPlan(), meta);
+  const cache = kv({ 'learn:v1:plan:photosynthesis': JSON.stringify(first) });
+  const deeper = rawPlan();
+  deeper.concepts.forEach(concept => {
+    concept.id = `${concept.id}-advanced`;
+    concept.prerequisites = concept.prerequisites.map(id => `${id}-advanced`);
+  });
+  await withProvider([rawPlan(), deeper], async calls => {
+    const response = await call(planRequest, '/api/learn/plan?name=photosynthesis&level=2', { cache });
+    assert.equal(response.status, 200);
+    const plan = await response.json();
+    assert.equal(plan.id, 'photosynthesis~2');
+    assert.equal(calls.length, 2, 'the plan that repeated level 1 was rejected');
+    assert.match(calls[0].body.messages[0].content, /Trace an electron from water to NADPH/);
+  });
+  assert.equal((await call(planRequest, '/api/learn/plan?name=other&level=2')).status, 409);
+});
+
+test('GET /api/learn/lesson only teaches concepts of a stored plan', async () => {
+  const plan = validatePlan(rawPlan(), meta);
+  const cache = kv({ 'learn:v1:plan:photosynthesis': JSON.stringify(plan) });
+  await withProvider([rawLesson(plan.concepts[2])], async calls => {
+    const path = '/api/learn/lesson?goal=photosynthesis&concept=light-reactions';
+    assert.equal((await call(lessonRequest, path, { cache, pro: false })).status, 403);
+    const response = await call(lessonRequest, path, { cache });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).concept, 'light-reactions');
+    assert.match(calls[0].body.messages[0].content, /already understands: Light as energy, Inside the chloroplast/);
+    assert.equal((await call(lessonRequest, path, { cache, pro: false })).status, 200);
+    assert.equal(calls.length, 1);
+    const missing = await call(lessonRequest, '/api/learn/lesson?goal=photosynthesis&concept=nope', { cache });
+    assert.equal(missing.status, 404);
+    assert.equal((await missing.json()).code, 'plan_missing');
+    assert.equal((await call(lessonRequest, '/api/learn/lesson?goal=../x&concept=nope', { cache })).status, 400);
+  });
+});

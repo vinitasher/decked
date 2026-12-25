@@ -54,6 +54,7 @@
         </div>
         <div class="game-hud-actions">
           <button id="play-btn" class="btn btn-primary game-play-btn" onclick="APP.play()">▶ Play</button>
+          <button class="btn btn-outline" onclick="document.getElementById('learn-input').focus()">🎯 Learn a concept</button>
           <button class="btn btn-outline" onclick="APP.showConceptLab()">🗺️ World map</button>
           <button id="rematch-btn" class="btn btn-outline hidden" onclick="APP.startRematch()">🔁 Rematch (0)</button>
         </div>
@@ -86,6 +87,18 @@
         <summary>Privacy &amp; your data</summary>
         <p>No account required. Progress is saved in your browser and synchronized with the server using a device identifier, or your account when signed in. Custom cards, bookmarks, and session resume state stay in this browser. Fresh card requests also go through the server. Read the full <a class="policy-link" href="/privacy">privacy policy</a>.</p>
       </details>
+    </section>
+    <section id="learn-home" class="learn-home" aria-labelledby="learn-home-title">
+      <h2 id="learn-home-title">🎯 Learn any concept, from the ground up</h2>
+      <p>Name anything you want to understand, in any subject. Decked breaks it into what it depends on, skips what you already know, teaches the rest in order, and revises it until you have mastered every part.</p>
+      <form id="learn-form" class="learn-form" onsubmit="event.preventDefault();APP.submitLearnGoal()">
+        <label for="learn-input" class="sr-only">Concept to learn</label>
+        <input id="learn-input" type="text" maxlength="80" autocomplete="off" placeholder="e.g. photosynthesis, Bayes' theorem, inflation">
+        <button type="submit" class="btn btn-primary">Teach me</button>
+      </form>
+      <p class="learn-home-note">Paths already in the library are free. Writing a new one needs Pro. The concept name is sent to our AI provider, and the lessons are shared with other learners, so leave out personal details.</p>
+      <button id="learn-review-btn" type="button" class="btn btn-success hidden" onclick="APP.startLearnReview()">🔁 Revise what you know</button>
+      <ul id="learn-goals" class="learn-goals"></ul>
     </section>
     <section id="sample-challenge" class="sample-challenge" aria-labelledby="sample-heading">
       <span class="eyebrow">Try a trade-off</span>
@@ -164,6 +177,22 @@
       <span class="free-ad-label">Advertisement</span>
       <div id="free-ad-slot"></div>
     </aside>
+  </div>
+
+  <!-- Learning goal: the path to one concept -->
+  <div id="screen-learn" class="screen hidden">
+    <button type="button" class="btn btn-sm btn-outline learn-back" onclick="APP.showScreen('welcome');APP.renderDeckStats()">← Dashboard</button>
+    <div id="learn-content"></div>
+  </div>
+
+  <!-- Learning goal: one study session -->
+  <div id="screen-learn-session" class="screen hidden">
+    <div class="learn-session-top">
+      <button type="button" class="btn btn-sm btn-outline" onclick="APP.leaveLearnSession()">← Leave</button>
+      <span class="learn-bar" aria-hidden="true"><span id="learn-session-bar"></span></span>
+      <span id="learn-session-counter"></span>
+    </div>
+    <div id="learn-session-content" class="learn-session-content"></div>
   </div>
 
   <!-- Concept Lab index -->
@@ -505,10 +534,12 @@
 <script src="js/game.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/learning-path.js"></script>
+<script src="js/mastery.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
 <script src="js/ads.js"></script>
 <script src="js/app.js"></script>
+<script src="js/learn.js"></script>
 <script>
 if ('serviceWorker' in navigator && !DeckedPlatform.isNative) {
   window.addEventListener('load', () => {
