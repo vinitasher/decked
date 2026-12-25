@@ -38,6 +38,7 @@ flowchart LR
 - Short decision drills with explanations and architecture diagrams.
 - Adaptive topic selection and spaced review.
 - A Concept Lab for exploring explanations and bounded experiments.
+- Learning goals: name any concept, in any subject, and work through everything it depends on until you have mastered it.
 - Browser-based practice with offline fallback; no account required to start.
 
 Cards are AI-assisted and can contain mistakes. Report confusing explanations through the app’s feedback control. Drills train individual decisions; they do not establish readiness for a complete interview.
@@ -96,6 +97,27 @@ decision-based practice with adaptive difficulty.
   be bookmarked, shared, or deep-linked and survives refresh and back/forward
   navigation. Legacy `#/wiki` and `#/sandbox` links remain supported as Concept
   Lab aliases.
+
+**Learning goals** ([PRD](PRDs/learn-any-concept.md)):
+- Name any concept, in any subject and language. Decked breaks it into the
+  concepts it depends on, down to general school knowledge, and orders them so
+  nothing is taught before its prerequisites. Each concept is split into 2-6
+  testable skills.
+- A lesson explains one skill at a time and tests it at once, then tests every
+  skill again in a recap. Missed skills come back in the same session with a
+  different question. A skill passes after two correct answers in a row.
+- Known material is not taught again. A quick check skips a lesson, a concept
+  learned for one goal counts in the next, and software concepts already
+  understood from Decked's cards count as known.
+- Passed skills return for spaced revision, as a warm-up before new lessons or
+  across all goals from the dashboard. A goal is mastered when every skill was
+  recalled in two spaced reviews. A forgotten skill reopens its lesson. After
+  that, deeper levels (up to 3) continue where the path stopped.
+- `GET /api/learn/plan` and `GET /api/learn/lesson` write the content with AI
+  and keep it in the shared library (`WIKI_CACHE`, `learn:v1:` keys, no
+  expiry). Library content is free; writing new content needs Pro. Automatic
+  checks verify structure, prerequisite order and question coverage, not
+  factual accuracy.
 
 **Game loop** ([PRD](PRDs/gamified-learning-loop.md)):
 - The home screen leads with one **Play** action, today's three quests, the

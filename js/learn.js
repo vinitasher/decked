@@ -1,0 +1,637 @@
+/* Learning goals on screen: start a goal, walk its path, study one concept at
+   a time, and revise what was learned. The rules live in js/mastery.js; this
+   file loads content, renders it and records answers. Extends APP, so it loads
+   after js/app.js and before the app boots on DOMContentLoaded. */
+
+const LEARN_STATUS_LABELS = Object.freeze({
+  known: 'Known from your practice',
+  mastered: 'Mastered',
+  learned: 'Learned, in revision',
+  learning: 'In progress',
+  ready: 'Ready to learn',
+  later: 'Later'
+});
+
+const LEARN_MODE_LABELS = Object.freeze({
+  learn: 'Try it',
+  recap: 'Recap',
+  retry: 'Second try',
+  review: 'Revision',
+  check: 'Quick check'
+});
+
+Object.assign(APP, {
+  _learnState: null,
+  _learnSession: null,
+  _learnPending: null,
+  _lessonRequests: new Map(),
+
+  /* Learning state of the current profile, normalized once per profile object
+     (a sync or an account switch replaces the profile). */
+  _learning() {
+    if (!this._learnState || this.profile.learning !== this._learnState) {
+      this._learnState = normalizeLearningState(this.profile.learning);
+      this.profile.learning = this._learnState;
+    }
+    return this._learnState;
+  },
+
+  _learnGoal(goalId) {
+    return this._learning().goals.find(goal => goal.id === goalId) || null;
+  },
+
+  /* Only plans about software systems share ids with Decked's drill topics;
+     "replication" in a biology plan is a different concept. */
+  _learnKnown(goal) {
+    return id => goal.domain === 'software-systems'
+      && Object.prototype.hasOwnProperty.call(TOPIC_CATALOG, id)
+      && isPrerequisiteUnderstood(this.profile.topicScores[id]);
+  },
+
+  _learnStep(goal) {
+    return nextStep(goal, this._learning(), this._learnKnown(goal));
+  },
+
+  _learnTitle(goal) {
+    return goal.level > 1 ? `${goal.title}, level ${goal.level}` : goal.title;
+  },
+
+  _learnParagraphs(text) {
+    return String(text).split(/\n+/).filter(part => part.trim())
+      .map(part => `<p>${this._escapeHtml(part)}</p>`).join('');
+  },
+
+  /* ——— Content ——— */
+
+  async _learnFetch(path, params) {
+    let response;
+    try {
+      response = await fetch(`${SERVER_BASE}/api/learn/${path}?${new URLSearchParams(params)}`, { headers: apiHeaders() });
+    } catch (_) {
+      throw Object.assign(new Error('offline'), { code: 'offline' });
+    }
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw Object.assign(new Error(body.error || `HTTP ${response.status}`), { code: body.code || 'unavailable' });
+    return body;
+  },
+
+  _learnErrorHtml(error) {
+    if (error?.code === 'pro_required') {
+      return `This one isn’t in Decked’s library yet, and writing it needs Pro. ${upgradeButton('Upgrade to Pro')}`;
+    }
+    if (error?.code === 'invalid_name') return 'Type a concept name of up to 80 characters, using letters and numbers.';
+    if (error?.code === 'offline') return 'Couldn’t reach Decked. Check your connection and try again.';
+    if (error?.code === 'goal_limit') return `You already follow ${MASTERY.MAX_GOALS} goals. Remove one to start another.`;
+    return 'Couldn’t write this right now. Nothing was lost; please try again.';
+  },
+
+  /* One lesson: from memory, this browser, or the server's shared library. */
+  _loadLesson(goalId, conceptId) {
+    const key = `sdf_lesson_${goalId}:${conceptId}`;
+    if (this._lessonRequests.has(key)) return this._lessonRequests.get(key);
+    const request = (async () => {
+      try {
+        const stored = JSON.parse(localStorage.getItem(key) || 'null');
+        if (stored?.concept === conceptId && Array.isArray(stored.questions)) return stored;
+      } catch (_) { /* unreadable local copy: load it again */ }
+      let lesson;
+      for (let attempt = 0; !lesson; attempt++) {
+        try {
+          lesson = await this._learnFetch('lesson', { goal: goalId, concept: conceptId });
+        } catch (error) {
+          // A plan written seconds ago may not have reached this server yet.
+          if (error.code !== 'plan_missing' || attempt >= 4) throw error;
+          await new Promise(resolve => setTimeout(resolve, 3000 * (attempt + 1)));
+        }
+      }
+      try { localStorage.setItem(key, JSON.stringify(lesson)); } catch (_) { /* full storage: the server keeps it */ }
+      return lesson;
+    })();
+    this._lessonRequests.set(key, request);
+    request.catch(() => this._lessonRequests.delete(key));
+    return request;
+  },
+
+  /* Have the next new lesson written while the learner is busy, so they do not
+     wait for it. Skipped on the free plan, which cannot write lessons. */
+  _prefetchLesson(goal, currentId = null) {
+    if (currentPlan !== 'pro') return;
+    const next = classifyGoal(goal, this._learning(), this._learnKnown(goal))
+      .find(item => !item.entry && item.status !== 'known' && item.missing.every(id => id === currentId));
+    if (next) this._loadLesson(goal.id, next.concept.id).catch(() => {});
+  },
+
+  /* ——— Starting a goal ——— */
+
+  submitLearnGoal() {
+    const input = document.getElementById('learn-input');
+    const name = String(input?.value || '').trim();
+    if (!name) { input?.focus(); return null; }
+    input.value = '';
+    return this.startGoal(name);
+  },
+
+  /* Learn a concept that is already on the world map. Library titles such as
+     "Replication" need their field to be unambiguous. */
+  startGoalForConcept(topic) {
+    const title = (WIKI || {})[topic]?.title || formatPrerequisiteLabel(topic);
+    return this.startGoal(isCustomConcept(this._game(), topic) ? title : `${title} (system design)`);
+  },
+
+  async startGoal(name, level = 1) {
+    if (this._learnPending?.loading) {
+      // One path at a time: show the one being written.
+      this._navigate('learn');
+      this.showLearnGoal('');
+      return null;
+    }
+    const pending = { name, level, loading: true, error: null };
+    this._learnPending = pending;
+    this._navigate('learn');
+    this.showScreen('learn');
+    this.showLearnGoal('');
+    try {
+      const plan = await this._learnFetch('plan', { name, level: String(level) });
+      const goal = addGoal(this._learning(), plan);
+      if (!goal) throw Object.assign(new Error('goal limit'), { code: 'goal_limit' });
+      this.saveProfile();
+      this._learnPending = null;
+      this._prefetchLesson(goal);
+      // The learner may have moved on while the plan was being written.
+      if (this._currentRoute() === 'learn') this.openLearnGoal(goal.id);
+      else this._gameToast(`🎯 Your path to ${this._learnTitle(goal)} is ready`);
+      return goal;
+    } catch (error) {
+      pending.loading = false;
+      pending.error = error;
+      if (this._currentRoute() === 'learn') this.showLearnGoal();
+      return null;
+    }
+  },
+
+  retryLearnGoal() {
+    const pending = this._learnPending;
+    return pending ? this.startGoal(pending.name, pending.level) : null;
+  },
+
+  removeLearnGoal(goalId) {
+    const goal = this._learnGoal(goalId);
+    if (!goal || !window.confirm(`Stop learning ${this._learnTitle(goal)}? What you have learned is kept if you start it again.`)) return;
+    removeGoal(this._learning(), goalId);
+    this.saveProfile();
+    this.showScreen('welcome');
+    this.renderDeckStats();
+  },
+
+  /* ——— Home ——— */
+
+  renderLearnHome() {
+    const list = document.getElementById('learn-goals');
+    if (!list) return;
+    const state = this._learning();
+    list.innerHTML = state.goals.map(goal => {
+      const progress = goalProgress(classifyGoal(goal, state, this._learnKnown(goal)));
+      const id = this._escapeHtml(goal.id);
+      return `<li class="learn-goal-card">
+        <button type="button" class="learn-goal-open" onclick="APP.openLearnGoal('${id}')">
+          <strong>${this._escapeHtml(this._learnTitle(goal))}</strong>
+          <span>${progress.learnedConcepts} of ${progress.concepts} concepts learned · ${progress.percent}% mastered</span>
+          ${this._learnBarHtml(progress.percent)}
+        </button>
+        ${this._learnActionHtml(goal, 'btn-sm')}
+      </li>`;
+    }).join('');
+    const due = dueObjectives(state).length;
+    const review = document.getElementById('learn-review-btn');
+    if (review) {
+      review.textContent = `🔁 Revise what you know (${due})`;
+      review.classList[due ? 'remove' : 'add']('hidden');
+    }
+    if (this._currentRoute() === 'learn') this.showLearnGoal();
+  },
+
+  _learnBarHtml(percent) {
+    return `<span class="learn-bar" aria-hidden="true"><span style="width:${percent}%"></span></span>`;
+  },
+
+  _learnWhen(time) {
+    const hours = Math.max(1, Math.ceil((time - Date.now()) / 3600000));
+    if (hours < 24) return `in ${hours} hour${hours === 1 ? '' : 's'}`;
+    const days = Math.round(hours / 24);
+    return `in ${days} day${days === 1 ? '' : 's'}`;
+  },
+
+  /* The one next action for a goal. */
+  _learnActionHtml(goal, size = '') {
+    const step = this._learnStep(goal);
+    if (step.type === 'wait') return `<p class="learn-next-note">All learned. Next revision ${this._learnWhen(step.until)}.</p>`;
+    if (step.type === 'done') return '<p class="learn-next-note">🏆 Mastered. Decked will keep revising it with you.</p>';
+    const label = step.type === 'review'
+      ? `▶ Revise ${step.reviews.length} idea${step.reviews.length === 1 ? '' : 's'}`
+      : `▶ Learn ${this._escapeHtml(goal.concepts.find(item => item.id === step.conceptId).title)}`;
+    return `<button type="button" class="btn btn-primary ${size}" onclick="APP.continueLearnGoal('${this._escapeHtml(goal.id)}')">${label}</button>`;
+  },
+
+  /* ——— Goal page ——— */
+
+  openLearnGoal(goalId) {
+    this._navigate('learn/' + encodeURIComponent(goalId));
+    this.showScreen('learn');
+    this.showLearnGoal(goalId);
+  },
+
+  _routeLearnGoalId() {
+    const match = String(window.location.hash || '').match(/^#\/learn\/([^/]+)/);
+    if (!match) return '';
+    try { return decodeURIComponent(match[1]); } catch (_) { return ''; }
+  },
+
+  showLearnGoal(goalId = this._routeLearnGoalId()) {
+    const el = document.getElementById('learn-content');
+    if (!el) return;
+    if (!goalId) {
+      if (!this._learnPending) {
+        this.showScreen('welcome');
+        this.renderDeckStats();
+        return;
+      }
+      const { name, loading, error } = this._learnPending;
+      el.innerHTML = `<h1>${this._escapeHtml(name)}</h1>` + (loading
+        ? `<div class="learn-panel" role="status"><p><strong>Breaking it down into everything it depends on…</strong></p>
+           <p>A concept nobody has asked for yet can take up to a minute and a half. After that it loads at once.</p>
+           <div class="learn-loading" aria-hidden="true"><span></span></div></div>`
+        : `<div class="learn-panel" role="alert"><p>${this._learnErrorHtml(error)}</p>
+           <button type="button" class="btn btn-primary" onclick="APP.retryLearnGoal()">Try again</button></div>`);
+      return;
+    }
+    const goal = this._learnGoal(goalId);
+    if (!goal) {
+      el.innerHTML = '<h1>Not one of your goals</h1><p>You aren’t learning this concept yet. Start it from the dashboard.</p>';
+      return;
+    }
+    const classified = classifyGoal(goal, this._learning(), this._learnKnown(goal));
+    const progress = goalProgress(classified);
+    const untouched = classified.every(item => !item.entry);
+    const id = this._escapeHtml(goal.id);
+    const deeper = goal.level < 3 && progress.learnedConcepts === progress.concepts
+      && !this._learning().goals.some(item => item.name === goal.name && item.level === goal.level + 1);
+    el.innerHTML = `<h1>${this._escapeHtml(this._learnTitle(goal))}</h1>
+      <p class="screen-intro">${this._escapeHtml(goal.summary)}</p>
+      <div class="learn-panel">
+        <p class="learn-progress-text"><strong>${progress.percent}% mastered</strong> · ${progress.learnedConcepts} of ${progress.concepts} concepts learned · ${progress.passed} of ${progress.objectives} skills passed</p>
+        ${this._learnBarHtml(progress.percent)}
+        ${this._learnActionHtml(goal)}
+        ${deeper ? `<button type="button" class="btn btn-outline" onclick="APP.deepenLearnGoal('${id}')">⬇ Go deeper: level ${goal.level + 1}</button>` : ''}
+        ${untouched ? '<p class="learn-hint">Know some of this already? Take the quick check on a concept. Pass it and Decked skips the lesson and only revises it.</p>' : ''}
+      </div>
+      <h2>Your path, from the ground up</h2>
+      <ol class="learn-path">${classified.map(item => this._learnConceptHtml(goal, item)).join('')}</ol>
+      <p class="learn-disclaimer">Paths, lessons and questions are written by AI and can contain mistakes. Check anything important against another source.</p>
+      <button type="button" class="learn-remove" onclick="APP.removeLearnGoal('${id}')">Stop learning this</button>`;
+  },
+
+  _learnConceptHtml(goal, { concept, entry, status, missing }) {
+    const titleOf = id => goal.concepts.find(item => item.id === id)?.title || id;
+    const args = `'${this._escapeHtml(goal.id)}','${this._escapeHtml(concept.id)}'`;
+    const button = (method, label) =>
+      `<button type="button" class="btn btn-sm btn-outline" onclick="APP.${method}(${args})">${label}</button>`;
+    const actions = [];
+    if (!entry) {
+      actions.push(button('startLearnConcept', status === 'ready' ? 'Start lesson' : status === 'known' ? 'Learn it anyway' : 'Start anyway'));
+      if (status !== 'known') actions.push(button('startLearnCheck', 'I know this: quick check'));
+    } else {
+      if (status === 'learning') actions.push(button('startLearnConcept', 'Continue'));
+      actions.push(button('readLearnConcept', 'Read the lesson'));
+    }
+    if (concept.stage !== 'target') actions.push(button('splitLearnConcept', 'Break this down further'));
+    const objectives = (entry?.objectives || concept.objectives).map((objective, index) => {
+      const result = entry?.results[index];
+      const [mark, text] = status === 'known' || isObjectiveMastered(result) ? ['★', 'mastered']
+        : isObjectivePassed(result) ? ['✓', 'passed'] : ['○', 'not passed yet'];
+      return `<li><span aria-hidden="true">${mark}</span> ${this._escapeHtml(objective)}<span class="sr-only"> (${text})</span></li>`;
+    }).join('');
+    const needs = missing.length
+      ? `Learn first: ${missing.map(titleOf).join(', ')}`
+      : concept.prerequisites.length ? `Builds on: ${concept.prerequisites.map(titleOf).join(', ')}` : '';
+    return `<li class="learn-concept is-${status}">
+      <details${status === 'learning' ? ' open' : ''}>
+        <summary><span class="learn-concept-title">${this._escapeHtml(concept.title)}</span><span class="learn-status">${LEARN_STATUS_LABELS[status]}</span></summary>
+        <p>${this._escapeHtml(concept.summary)}</p>
+        ${needs ? `<p class="learn-needs">${this._escapeHtml(needs)}</p>` : ''}
+        <ul class="learn-objectives">${objectives}</ul>
+        <div class="learn-actions">${actions.join('')}</div>
+      </details>
+    </li>`;
+  },
+
+  deepenLearnGoal(goalId) {
+    const goal = this._learnGoal(goalId);
+    return goal ? this.startGoal(goal.name, goal.level + 1) : null;
+  },
+
+  /* A concept that is still too big becomes a goal of its own. */
+  splitLearnConcept(goalId, conceptId) {
+    const goal = this._learnGoal(goalId);
+    const concept = goal?.concepts.find(item => item.id === conceptId);
+    if (!concept) return null;
+    const context = ` (${goal.title})`;
+    return this.startGoal(concept.title + (concept.title.length + context.length <= 80 ? context : ''));
+  },
+
+  /* ——— Study sessions ——— */
+
+  continueLearnGoal(goalId) {
+    const goal = this._learnGoal(goalId);
+    if (!goal) return null;
+    const step = this._learnStep(goal);
+    if (step.type === 'learn') return this._startLearnSession({ goalId, mode: 'learn', conceptId: step.conceptId, reviews: step.reviews });
+    if (step.type === 'review') return this._startLearnSession({ goalId, mode: 'review', reviews: step.reviews });
+    this.openLearnGoal(goalId);
+    return null;
+  },
+
+  startLearnConcept(goalId, conceptId) {
+    return this._startLearnSession({ goalId, mode: 'learn', conceptId, reviews: [] });
+  },
+
+  startLearnCheck(goalId, conceptId) {
+    return this._startLearnSession({ goalId, mode: 'check', conceptId, reviews: [] });
+  },
+
+  readLearnConcept(goalId, conceptId) {
+    return this._startLearnSession({ goalId, mode: 'read', conceptId, reviews: [] });
+  },
+
+  /* Revise across every goal, whatever subject it came from. */
+  startLearnReview() {
+    return this._startLearnSession({ goalId: null, mode: 'review', reviews: dueObjectives(this._learning()).slice(0, MASTERY.REVIEW_SESSION) });
+  },
+
+  async _startLearnSession({ goalId, mode, conceptId = null, reviews }) {
+    if (mode !== 'read' && !this._canPractice()) { this.showScreen('welcome'); return null; }
+    const goal = goalId ? this._learnGoal(goalId) : null;
+    const session = {
+      goalId, mode, conceptId, reviews, lessons: {}, steps: [], index: 0, retries: {}, answers: [], error: null,
+      title: conceptId ? goal.concepts.find(item => item.id === conceptId).title : 'Revision', ready: false
+    };
+    this._learnSession = session;
+    this._sessionXp = 0;
+    this._navigate('learn-session');
+    this.showScreen('learn-session');
+    this.renderLearnSession();
+    const state = this._learning();
+    try {
+      if (conceptId) {
+        const source = state.concepts[conceptId]?.goalId || goalId;
+        session.lessons[conceptId] = await this._loadLesson(source, conceptId);
+      }
+      const reviewIds = [...new Set(reviews.map(item => item.conceptId))];
+      await Promise.all(reviewIds.map(async id => {
+        try {
+          session.lessons[id] = await this._loadLesson(state.concepts[id].goalId, id);
+        } catch (error) {
+          // A warm-up is optional; a session that is only revision is not.
+          if (mode === 'review') session.error = error;
+        }
+      }));
+    } catch (error) {
+      session.error = error;
+    }
+    if (this._learnSession !== session) return null;
+    const usable = reviews.filter(item => session.lessons[item.conceptId]);
+    session.steps = usable.map(item => ({ type: 'question', conceptId: item.conceptId, objective: item.objective, mode: 'review' }));
+    if (usable.length) session.error = conceptId && !session.lessons[conceptId] ? session.error : null;
+    if (conceptId && session.lessons[conceptId]) {
+      const current = this._learning();
+      if (mode === 'read') {
+        session.steps = session.lessons[conceptId].sections.map(section => ({ type: 'teach', conceptId, objective: section.objective }));
+      } else {
+        const entry = ensureConcept(current, goal, conceptId);
+        session.steps.push(...(mode === 'check'
+          ? entry.objectives.map((_, objective) => ({ type: 'question', conceptId, objective, mode: 'check' }))
+          : lessonSteps(entry, conceptId)));
+      }
+    }
+    session.ready = !session.error;
+    if (session.ready && mode === 'learn') this._prefetchLesson(goal, conceptId);
+    this.renderLearnSession();
+    return session;
+  },
+
+  retryLearnSession() {
+    const session = this._learnSession;
+    return session ? this._startLearnSession(session) : null;
+  },
+
+  /* The session lives in memory; every answer is already saved, so a reload
+     returns to the goal and continues from the first unfinished objective. */
+  resumeLearnSession() {
+    if (this._learnSession) { this.renderLearnSession(); return; }
+    this.showScreen('welcome');
+    this.renderDeckStats();
+  },
+
+  leaveLearnSession() {
+    const goalId = this._learnSession?.goalId;
+    this._learnSession = null;
+    this._sessionXp = 0;
+    if (goalId && this._learnGoal(goalId)) { this.openLearnGoal(goalId); return; }
+    this.showScreen('welcome');
+    this.renderDeckStats();
+  },
+
+  renderLearnSession() {
+    const el = document.getElementById('learn-session-content');
+    const session = this._learnSession;
+    if (!el || !session) return;
+    const step = session.steps[session.index];
+    const total = session.steps.length;
+    const counter = document.getElementById('learn-session-counter');
+    if (counter) counter.textContent = session.ready && step ? `${session.index + 1} / ${total}` : '';
+    const bar = document.getElementById('learn-session-bar');
+    if (bar) bar.style.width = `${session.ready && total ? Math.round(100 * session.index / total) : 0}%`;
+    if (session.error) {
+      el.innerHTML = `<h1 tabindex="-1">${this._escapeHtml(session.title)}</h1><div class="learn-panel" role="alert"><p>${this._learnErrorHtml(session.error)}</p>
+        <button type="button" class="btn btn-primary" onclick="APP.retryLearnSession()">Try again</button></div>`;
+    } else if (!session.ready) {
+      el.innerHTML = `<h1 tabindex="-1">${this._escapeHtml(session.title)}</h1><div class="learn-panel" role="status"><p><strong>Preparing your lesson…</strong></p>
+        <p>A lesson nobody has opened yet can take up to a minute and a half to write.</p>
+        <div class="learn-loading" aria-hidden="true"><span></span></div></div>`;
+    } else if (!step) {
+      el.innerHTML = this._learnSummaryHtml(session);
+    } else if (step.type === 'teach') {
+      el.innerHTML = this._learnTeachHtml(session, step);
+    } else {
+      this._renderLearnQuestion(el, session, step);
+    }
+    const heading = el.querySelector?.('h1');
+    heading?.focus?.({ preventScroll: true });
+    window.scrollTo?.(0, 0);
+  },
+
+  _learnTeachHtml(session, step) {
+    const lesson = session.lessons[step.conceptId];
+    const section = lesson.sections.find(item => item.objective === step.objective);
+    const first = session.steps.findIndex(item => item.type === 'teach') === session.index;
+    return `<span class="eyebrow">${this._escapeHtml(lesson.title)}</span>
+      <h1 tabindex="-1">${this._escapeHtml(section.heading)}</h1>
+      ${first ? `<p class="learn-intro">${this._escapeHtml(lesson.intro)}</p>` : ''}
+      <div class="learn-body">${this._learnParagraphs(section.body)}</div>
+      <aside class="learn-example"><strong>Example</strong>${this._learnParagraphs(section.example)}</aside>
+      <div class="learn-actions">
+        <button type="button" class="btn btn-primary" onclick="APP.nextLearnStep()">${session.mode === 'read' ? 'Next' : 'Got it, test me'} →</button>
+        <button type="button" class="btn btn-sm btn-outline" onclick="APP.reportLearnContent()">Report a mistake</button>
+      </div>`;
+  },
+
+  _renderLearnQuestion(el, session, step) {
+    const lesson = session.lessons[step.conceptId];
+    const entry = this._learning().concepts[step.conceptId];
+    // Re-rendering a step (for example after a sync) must not change it.
+    if (!step.question) {
+      step.question = pickQuestion(lesson, step.objective, entry?.results[step.objective]?.asked);
+      step.options = shuffledOptions(step.question.options.map((text, index) => ({ text, index })), this._optionRng);
+    }
+    const { question, options, chosen } = step;
+    const answered = chosen !== undefined;
+    const correct = chosen === question.correct;
+    const optionHtml = options.map(({ text, index }, position) => {
+      const mark = !answered ? '' : index === question.correct ? ' correct' : index === chosen ? ' incorrect' : '';
+      return `<button type="button" class="learn-option${mark}"${answered ? ' disabled' : ''} onclick="APP.answerLearnQuestion(${index})"><span class="option-letter">${position + 1}</span><span class="option-content"><span class="option-text">${this._escapeHtml(text)}</span></span></button>`;
+    }).join('');
+    const section = lesson.sections.find(item => item.objective === step.objective);
+    const feedback = !answered ? '' : `<div class="feedback ${correct ? 'correct' : 'incorrect'} learn-feedback" role="status">
+        <strong>${correct ? '✓ Right' : chosen === -1 ? 'Now you know' : '✗ Not quite'}</strong>
+        <p>${this._escapeHtml(question.explanation)}</p>
+        ${correct || step.mode === 'check' ? '' : `<details><summary>Read this part again: ${this._escapeHtml(section.heading)}</summary>${this._learnParagraphs(section.body)}${this._learnParagraphs(section.example)}</details>`}
+      </div>`;
+    el.innerHTML = `<span class="eyebrow">${LEARN_MODE_LABELS[step.mode]} · ${this._escapeHtml(lesson.title)}</span>
+      <h1 class="learn-question" tabindex="-1">${this._escapeHtml(question.prompt)}</h1>
+      <div class="learn-options">${optionHtml}</div>
+      ${feedback}
+      <div class="learn-actions">${answered
+        ? '<button type="button" id="learn-next-btn" class="btn btn-primary" onclick="APP.nextLearnStep()">Next →</button><button type="button" class="btn btn-sm btn-outline" onclick="APP.reportLearnContent()">Report a mistake</button>'
+        : '<button type="button" class="btn btn-sm btn-outline" onclick="APP.answerLearnQuestion(-1)">I don’t know yet</button>'}</div>`;
+  },
+
+  /* `choice` is the option's index in the lesson, or -1 for "I don't know". */
+  answerLearnQuestion(choice) {
+    const session = this._learnSession;
+    const step = session?.steps[session.index];
+    if (!step?.question || step.chosen !== undefined) return;
+    if (!this._canPractice()) { this.leaveLearnSession(); return; }
+    const entry = this._learning().concepts[step.conceptId];
+    if (!entry) { this.leaveLearnSession(); return; }
+    step.chosen = choice;
+    const correct = choice === step.question.correct;
+    const result = recordObjectiveAnswer(entry, step.objective, {
+      correct, questionId: step.question.id, check: step.mode === 'check'
+    });
+    session.answers.push({ conceptId: step.conceptId, objective: step.objective, correct });
+    // Keep asking, with other questions between, until the objective passes.
+    const key = `${step.conceptId}:${step.objective}`;
+    const askedAgain = session.steps.slice(session.index + 1).some(item =>
+      item.type === 'question' && item.conceptId === step.conceptId && item.objective === step.objective);
+    if (step.mode !== 'check' && !isObjectivePassed(result) && !askedAgain
+        && (session.retries[key] || 0) < MASTERY.MAX_RETRIES) {
+      session.retries[key] = (session.retries[key] || 0) + 1;
+      session.steps.splice(Math.min(session.index + 3, session.steps.length), 0, {
+        type: 'question', conceptId: step.conceptId, objective: step.objective, mode: 'retry'
+      });
+    }
+    this._recordStudyDay();
+    this._gameAward(`learn:${key}:${result.right + result.wrong}`, {
+      type: 'answer', correct, difficulty: step.mode === 'review' ? 2 : 1
+    });
+    if (correct) this._gameQuest('correct');
+    this._fx('haptic', correct ? 15 : [30, 40, 30]);
+    this.saveProfile();
+    const scroll = window.scrollY;
+    this._renderLearnQuestion(document.getElementById('learn-session-content'), session, step);
+    window.scrollTo?.(0, scroll);
+    const next = document.getElementById('learn-next-btn');
+    next?.focus?.({ preventScroll: true });
+    next?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+  },
+
+  nextLearnStep() {
+    const session = this._learnSession;
+    if (!session?.ready) return;
+    const step = session.steps[session.index];
+    if (step?.type === 'question' && step.chosen === undefined) return;
+    session.index++;
+    if (session.index >= session.steps.length && !session.finished) this._finishLearnSession(session);
+    this.renderLearnSession();
+  },
+
+  _finishLearnSession(session) {
+    session.finished = true;
+    if (session.answers.length) this._gameQuest('session');
+    session.newlyMastered = [];
+    for (const goal of this._learning().goals) {
+      if (goal.masteredAt || this._learnStep(goal).type !== 'done') continue;
+      goal.masteredAt = Date.now();
+      session.newlyMastered.push(goal);
+      this._fx('confetti', { count: 60 });
+    }
+    session.xp = this._sessionXp || 0;
+    this._sessionXp = 0;
+    this.saveProfile();
+  },
+
+  _learnSummaryHtml(session) {
+    const goal = session.goalId ? this._learnGoal(session.goalId) : null;
+    const lesson = session.lessons[session.conceptId];
+    const entry = session.conceptId ? this._learning().concepts[session.conceptId] : null;
+    const right = session.answers.filter(answer => answer.correct).length;
+    const pending = entry ? pendingObjectives(entry) : [];
+    const goalId = this._escapeHtml(session.goalId || '');
+    const conceptId = this._escapeHtml(session.conceptId || '');
+    let heading = 'Revision done';
+    let next = goal ? this._learnActionHtml(goal) : '';
+    if (session.mode === 'read') {
+      heading = 'End of the lesson';
+    } else if (session.mode === 'check') {
+      heading = pending.length ? 'Some of this is new to you' : 'You already know this';
+      if (pending.length) {
+        next = `<button type="button" class="btn btn-primary" onclick="APP.startLearnConcept('${goalId}','${conceptId}')">▶ Teach me the ${pending.length} I missed</button>`;
+      }
+    } else if (session.mode === 'learn') {
+      heading = pending.length ? 'Almost there' : `You learned ${session.title}`;
+    }
+    const recap = lesson && (session.mode === 'learn' || session.mode === 'read')
+      ? `<div class="learn-panel"><h2>Remember this</h2><p>${this._escapeHtml(lesson.recap)}</p>
+         ${lesson.misconceptions.length ? `<h2>Easy to get wrong</h2><ul class="learn-plain-list">${lesson.misconceptions.map(item => `<li>${this._escapeHtml(item)}</li>`).join('')}</ul>` : ''}</div>`
+      : '';
+    return `<h1 tabindex="-1">${this._escapeHtml(heading)}</h1>
+      ${(session.newlyMastered || []).map(item => `<p class="learn-mastered">🏆 You mastered ${this._escapeHtml(this._learnTitle(item))}: every skill, recalled again over time.</p>`).join('')}
+      ${session.answers.length ? `<p>${right} of ${session.answers.length} right · +${session.xp || 0} XP</p>` : ''}
+      ${pending.length && session.mode !== 'read' ? `<div class="learn-panel"><h2>Still to firm up</h2><ul class="learn-plain-list">${pending.map(index => `<li>${this._escapeHtml(entry.objectives[index])}</li>`).join('')}</ul></div>` : ''}
+      ${recap}
+      <div class="learn-actions">${next}
+        <button type="button" class="btn btn-outline" onclick="APP.leaveLearnSession()">${goal ? 'See the path' : 'Dashboard'}</button></div>`;
+  },
+
+  reportLearnContent() {
+    const session = this._learnSession;
+    const step = session?.steps[session.index];
+    if (!step) return;
+    const lesson = session.lessons[step.conceptId];
+    const source = this._learning().concepts[step.conceptId]?.goalId || session.goalId;
+    this.openFeedbackModal();
+    document.getElementById('feedback-category').value = 'content';
+    document.getElementById('feedback-title').value = `Lesson concern: ${lesson.title}`.slice(0, 120);
+    document.getElementById('feedback-text').value = `Lesson: ${source} / ${step.conceptId} / part ${step.objective + 1}\n${step.question ? `Question: ${step.question.prompt}\n` : ''}\nWhat seems incorrect, and why?\n`;
+    document.getElementById('feedback-text').focus();
+  }
+});
+
+/* 1-4 pick an option on a lesson question. Enter follows the focused button. */
+document.addEventListener('keydown', event => {
+  if (APP._currentRoute() !== 'learn-session' || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (/^(input|textarea|select)$/i.test(event.target?.tagName || '')) return;
+  const session = APP._learnSession;
+  const step = session?.steps[session.index];
+  const option = step?.options?.[Number(event.key) - 1];
+  if (option && step.chosen === undefined) APP.answerLearnQuestion(option.index);
+});
