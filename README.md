@@ -1,76 +1,43 @@
 # Decked
 
-**Practice system design trade-offs in short daily sessions.**
+**Learn any concept, in any subject, from the ground up.**
 
-[Try 8 questions · allow 5–10 min — no account required](https://decked.pages.dev) · [Ten sample challenges](docs/marketing/challenges.md)
+[Open Decked](https://decked.pages.dev)
 
-Preparing for a system design interview? Decked gives you short architecture scenarios, visual explanations of the alternatives, and adaptive review of your weakest topics. Use it alongside longer design exercises and mock interviews.
+Name something you want to understand. Decked breaks it into the ideas it depends on, teaches the ones you do not know yet, tests each one, and brings all of them back with spaced repetition until you have mastered the whole concept. Status: beta.
 
-### A 30-second walkthrough
+### How it works
 
-1. Start an eight-question session.
-2. Read a scenario and choose the approach that fits its constraints.
-3. Compare the architecture diagrams and read why the alternatives fail.
-4. Finish the session, review mistakes, and return for spaced review.
-
-### Try this decision
-
-An uploaded file takes 20 seconds to process. Your API must acknowledge acceptance within 300 ms, and accepted work must survive restarts.
-
-- **A:** Process it inside the API request.
-- **B:** Store it durably, enqueue a job, and process it with a worker.
-- **C:** Return success and start an in-memory background task.
-
-**B fits:** durable acceptance decouples response time from processing. A misses the latency budget; C can lose work on restart. Retried jobs need idempotent processing.
-
-```mermaid
-flowchart LR
-  Client --> API
-  API --> Store[Durable file storage]
-  API --> Queue[Durable job queue]
-  Queue --> Worker
-  Store --> Worker
-  Worker --> Result[Result and status]
-```
+1. Name a concept, such as photosynthesis, Bayes' theorem or inflation.
+2. Follow its path. Take a quick check to skip what you already know.
+3. Learn one idea at a time: an explanation, an example, then questions.
+4. Press **Continue** each day. It picks revision first, then your next lesson.
 
 ### What you get
 
-- Short decision drills with explanations and architecture diagrams.
-- Adaptive topic selection and spaced review.
-- A Concept Lab for exploring explanations and bounded experiments.
-- Learning goals: name any concept, in any subject, and work through everything it depends on until you have mastered it.
-- Browser-based practice with offline fallback; no account required to start.
+- Learning goals in any subject, grouped by subject, with progress for each.
+- Spaced repetition across everything you have learned.
+- Your own cards: write a question on any topic and Decked schedules its reviews.
+- Quests, XP, streaks and achievements that count work in every subject.
+- **System design**, a ready-made subject: practice cards with architecture diagrams, a concept map, decision guides and experiments. It is free and needs nothing generated first. Try the [ten sample challenges](docs/marketing/challenges.md).
 
-Cards are AI-assisted and can contain mistakes. Report confusing explanations through the app’s feedback control. Drills train individual decisions; they do not establish readiness for a complete interview.
+Writing a new learning path or lesson needs Pro. Paths already in the shared library, the system design subject and your own cards are free, up to 100 questions per UTC day.
 
-[Launch and recruitment kit](docs/marketing/launch-kit.md)
+Lessons and cards are written with AI and can contain mistakes. Report anything confusing from the lesson or card itself.
 
 ---
 
 ## Product and technical reference
 
-A flash card app that trains system design intuition. Each card presents a
-**mini system design problem between two nodes** (e.g. "Client wants to send
-1,000 events/s to a downstream service") with a few concrete options the user
-selects from. The app builds a **user profile of strengths, weaknesses, and
-gaps**, then systematically surfaces cards that target the user's weakest areas
-to maximize learning.
+Decked has two ways to learn that share one profile, streak, XP and daily
+allowance:
 
-## Problem
-
-System design interviews and real-world architecture decisions require
-recognizing recurring patterns (queues vs streams, sync vs async, cache
-placement, sharding strategies, consensus protocols) quickly and correctly.
-Existing resources (DDIA, blogs, YouTube) are passive: you read or watch but
-you don't *practice*. Spaced repetition systems like Anki work for facts but
-not for *decisions between trade-offs*. This app fills that gap: active,
-decision-based practice with adaptive difficulty.
-
-## Target users
-
-- Engineers preparing for system design interviews (FAANG, startups)
-- Junior+mid engineers who want to build architectural intuition
-- Senior engineers brushing up on patterns they don't use day-to-day
+- **Learning goals** work for any subject. See
+  [Learn any concept](PRDs/learn-any-concept.md) and
+  [Any-subject platform](PRDs/any-subject-platform.md).
+- **System design practice** is the built-in subject. Each card presents a
+  small problem with a few options, and the app targets the learner's weakest
+  topics. The card, rank, world map and sandbox sections below describe it.
 
 ## Core features (v1)
 
@@ -120,10 +87,12 @@ decision-based practice with adaptive difficulty.
   factual accuracy.
 
 **Game loop** ([PRD](PRDs/gamified-learning-loop.md)):
-- The home screen leads with one **Play** action, today's three quests, the
-  learner's rank, XP (today, this week, total), and day streak. Play starts
-  due reviews first, then the first unfinished quest, then the recommended
-  concept on the map. Secondary tools sit in the collapsed **More** menu.
+- The home screen leads with one **Continue** action that names what is next,
+  today's three quests, XP (today, this week, total), and day streak. Continue
+  picks due ideas from learning goals, then due practice cards (one session a
+  day), then the next lesson of the newest goal, then system design practice.
+  A learner with nothing started is asked to pick a concept. Secondary tools
+  sit in the collapsed **More** menu.
 - XP comes only from recorded events: 10 × difficulty per correct answer
   (×1.5 from three in a row, ×2 from five), 2 per incorrect answer, 15 per
   correct sandbox prediction (once per situation per day), 10 × level for a
@@ -138,7 +107,8 @@ decision-based practice with adaptive difficulty.
   highlights a recommended next concept.
 - Three daily quests are chosen from the UTC date and profile identity, so
   they match across reloads and devices; at least one takes under three
-  minutes.
+  minutes. They only ask for what the learner studies: sandbox and map quests
+  need system design activity, and the lesson quest needs a learning goal.
 - **Add a concept:** the world map has an Add concept form. A name that
   matches an existing concept opens it. Otherwise the app loads the concept's
   explanation from `GET /api/wiki` (free when it is already in the server
@@ -147,6 +117,9 @@ decision-based practice with adaptive difficulty.
   concept page opens, and one difficulty-1 starter card is requested in the
   background so the concept can be practiced. If the explanation cannot be
   loaded, nothing is added.
+- **Own cards:** a learner can write a question on any subject. These cards
+  have no diagram, are practiced from the home screen, and are scheduled like
+  any other card. They do not change the system design rank or topic mastery.
 - **Rematches:** a missed card becomes a rematch until it is answered
   correctly. The home screen's Rematch button and the session summary replay
   up to five missed cards exactly as they were shown, and they earn normal XP.
@@ -208,7 +181,7 @@ decision-based practice with adaptive difficulty.
   2 ready concepts (1 while you are below 60% recent accuracy on a concept in
   progress), then continues concepts in progress, then fills with other ready,
   known, and finally later concepts. Later concepts stay playable from the map;
-  nothing is locked. The Play home shows "Your path" with the next new
+  nothing is locked. The System design section of the home screen shows "Your path" with the next new
   concepts, and the card counter tags each card as new concept, review,
   refresher or retry.
 - Concept-level gating: a card's Know first list (every option's
@@ -746,7 +719,8 @@ profile fetch, and newer local changes win over an older remote timestamp.
 SRS reviews and card snapshots (including diagram `nodes`, `flows`, and
 option wiring), topic scores, streaks, totals, and displayed-scenario ledgers
 are included in the synced profile. Session resume state, bookmarks, theme/UI
-preferences, and custom-card authoring remain browser-local.
+preferences, and unpracticed custom cards remain browser-local. A custom card
+is saved in the synced profile once it has been practiced.
 Generated-card cache metrics and snapshot tooling exclude `profile:v1:` keys.
 
 The browser mirrors the server format with bounded `{"cards": [...]}` pools

@@ -268,7 +268,7 @@ test('sandbox route and offline shell include the model module', () => {
   assert.match(htmlSource, /id="sandbox-node"/);
   assert.match(htmlSource, /id="sandbox-generation-status"/);
   assert.match(htmlSource, /Open Concept Lab/);
-  assert.match(htmlSource, /Explore Concept Lab/);
+  assert.match(htmlSource, /id="system-design-home"[\s\S]*APP\.showConceptLab\(\)/);
   assert.match(htmlSource, /id="screen-concepts"/);
   assert.match(htmlSource, /id="concept-cloud"/);
   assert.match(htmlSource, /id="sandbox-learner-problems"/);

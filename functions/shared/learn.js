@@ -149,6 +149,8 @@ export function validatePlan(raw, { id, name, level = 1 }) {
     title: requireText(raw.title, 'title', 1, 80),
     summary: requireText(raw.summary, 'summary', 20, 500),
     domain: raw.domain === 'software-systems' ? 'software-systems' : 'other',
+    // Only used to group goals, so a missing one never rejects a plan.
+    subject: cleanText(raw.subject, 40),
     concepts
   };
 }
@@ -229,6 +231,7 @@ Return a JSON object with exactly these keys:
 - title: the concept's usual display name (max 6 words${level > 1 ? ', without a level number' : ''})
 - summary: 2 plain sentences on what the concept is and what the learner will be able to do at the end
 - domain: "software-systems" if the concept belongs to software architecture, distributed systems, networking or backend engineering, otherwise "other"
+- subject: the broad school or university subject the concept belongs to, in English, 1-3 words ("Biology", "Statistics", "World history", "Music theory")
 - concepts: 6-14 objects in teaching order, each with:
   - id: a specific lowercase kebab-case ASCII name that makes sense without the course title ("cell-membrane-transport", not "transport")
   - title: display name, max 6 words

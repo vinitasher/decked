@@ -66,7 +66,7 @@ test('the diagram panel owns its title without redundant controls', () => {
   assert.ok(panelHeader > aside);
   assert.equal(html.indexOf('id="diagram-peek-btn"'), -1);
   assert.equal(html.indexOf('id="compare-btn"'), -1);
-  assert.match(html, /<div class="diagram-panel-header">\s*<strong>System design<\/strong>/);
+  assert.match(html, /<div class="diagram-panel-header">\s*<strong>Diagram<\/strong>/);
   assert.match(html, /<aside class="session-diagram"[^>]*>[\s\S]*<div id="diagram-container">/);
   assert.match(css, /#diagram-container \{ margin: 8px 0 0;/);
   assert.match(css, /\.session-diagram \{[\s\S]*?padding: 0 14px 14px;/);

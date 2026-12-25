@@ -104,7 +104,7 @@ test('buildIssue prefixes the title and buildIssueBody attaches metadata', () =>
   const record = { category: 'bug', title: 'Broken explanation', details: 'The text contradicts itself.', contact: 'alice', pagePath: '/cards/caching', userId: 'dev-1' };
   const issue = buildIssue(record, DEFAULT_REPOSITORY);
   assert.equal(issue.repository, DEFAULT_REPOSITORY);
-  assert.equal(issue.title, '[System Design Flashcards] Feedback (bug): Broken explanation');
+  assert.equal(issue.title, '[Decked] Feedback (bug): Broken explanation');
   const body = buildIssueBody(record);
   assert.ok(body.includes('Category: bug'));
   assert.ok(body.includes('Page: /cards/caching'));
@@ -134,7 +134,7 @@ test('feedback endpoint stores the record and creates a GitHub issue', async () 
     assert.equal(requestSeen.url, `https://api.github.com/repos/${DEFAULT_REPOSITORY}/issues`);
     assert.equal(requestSeen.options.headers.Authorization, 'Bearer test-token');
     assert.equal(requestSeen.options.headers['X-GitHub-Api-Version'], '2022-11-28');
-    assert.equal(requestSeen.body.title, '[System Design Flashcards] Feedback (bug): Cache eviction card is wrong');
+    assert.equal(requestSeen.body.title, '[Decked] Feedback (bug): Cache eviction card is wrong');
     assert.ok(requestSeen.body.body.includes('Browser ID: dev-1234abcd'));
     assert.equal(requestSeen.body.labels, undefined, 'no labels unless configured');
   } finally {

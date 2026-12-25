@@ -92,7 +92,7 @@ main() {
   local dir="$(cd "$(dirname "$0")" && pwd)"
   cd "$dir"
 
-  echo "==> System Design Flashcards - Cloudflare Deploy"
+  echo "==> Decked - Cloudflare Deploy"
   echo ""
 
   if ! ensure_supported_node; then

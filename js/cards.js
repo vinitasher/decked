@@ -140,7 +140,14 @@ function normalizeFlows(flows, nodes) {
     );
 }
 
+/* Cards a learner writes can be about any subject, so they carry no
+   architecture diagram and every wiring check passes them through. */
+function isPlainCard(card) {
+  return card?.diagram === false;
+}
+
 function hasUsableCorrectOptionWiring(card) {
+  if (isPlainCard(card)) return true;
   const nodes = Array.isArray(card?.nodes) ? card.nodes : [];
   const options = Array.isArray(card?.options) ? card.options : [];
   const correct = options.find(option => option?.id === card?.correct);
@@ -184,6 +191,7 @@ function isLinearDiagramTopology(flows, nodes) {
 }
 
 function hasDegenerateLinearOptionTopology(card) {
+  if (isPlainCard(card)) return false;
   const nodes = Array.isArray(card?.nodes) ? card.nodes : [];
   const options = Array.isArray(card?.options) ? card.options : [];
   if (nodes.length < 3 || options.length < 2) return false;

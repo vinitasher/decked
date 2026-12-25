@@ -46,7 +46,7 @@ stable identity; entitlements live in Cloudflare KV.
 ## 2. Stripe (payments)
 
 1. Create an account at https://stripe.com (or use test mode first).
-2. **Products → Add product**: name "Deck Pro — System Design Flashcards",
+2. **Products → Add product**: name "Decked Pro",
    recurring price, e.g. $7.00 / month. Copy the price id (`price_...`).
 3. **Developers → Webhooks → Add endpoint**:
    - URL: `https://decked.pages.dev/api/billing/webhook`

@@ -1,7 +1,7 @@
 {
-  "name": "System Design Flashcards",
-  "short_name": "SysDesignCards",
-  "description": "Master system design tradeoffs with AI-generated flash cards, spaced repetition, and adaptive difficulty.",
+  "name": "Decked",
+  "short_name": "Decked",
+  "description": "Learn any concept, in any subject. Decked breaks it into what it depends on, teaches each part, and keeps it fresh with spaced repetition.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

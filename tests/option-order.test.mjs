@@ -67,6 +67,7 @@ function createContext() {
     },
     countScenarioRequirements: () => ({ count: 0, requirements: [] }),
     difficultyFromScenario: () => 1,
+    isPlainCard: () => false,
     formatPrerequisiteLabel(value) { return value; },
     TOPIC_CATALOG: { queues: { label: 'Queues' } },
     SEED_CARDS: [], fetch() { throw new Error('unexpected fetch'); },

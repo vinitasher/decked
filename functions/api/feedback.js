@@ -35,7 +35,7 @@ export function normalizeFeedback(input) {
 
 export function buildIssue(record, repository) {
   return {
-    title: `[System Design Flashcards] Feedback (${record.category}): ${record.title}`,
+    title: `[Decked] Feedback (${record.category}): ${record.title}`,
     body: buildIssueBody(record),
     repository
   };
@@ -222,7 +222,7 @@ async function maybeCreateGitHubIssue(env, record, log) {
         Authorization: `Bearer ${token}`,
         Accept: 'application/vnd.github+json',
         'Content-Type': 'application/json',
-        'User-Agent': 'system-design-flashcards',
+        'User-Agent': 'decked',
         'X-GitHub-Api-Version': '2022-11-28'
       },
       body: JSON.stringify({

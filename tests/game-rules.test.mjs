@@ -246,6 +246,9 @@ test('the home HUD renders rank, XP, streak, and three quests', () => {
   const { app, element } = createApp();
   app._conceptEntries = () => [];
   app.renderGameHud();
+  assert.equal(element('game-hud').classList.contains('hidden'), true, 'a first visit has nothing to score yet');
+  app.profile.totalSessions = 1;
+  app.renderGameHud();
   assert.equal(element('game-hud').classList.contains('hidden'), false);
   assert.match(element('game-rank').textContent, /^Rank 1 · Foundations$/);
   assert.match(element('game-xp-today').textContent, /^0 XP today$/);
