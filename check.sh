@@ -34,7 +34,7 @@ run_checks() {
     exit 1
   fi
 
-  echo "System Design Flashcards checks passed."
+  echo "Decked checks passed."
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

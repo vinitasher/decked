@@ -1,4 +1,5 @@
-/* System Design Flashcards — main application logic */
+/* Decked — main application logic. System design is the built-in subject;
+   learning goals in any subject live in js/learn.js. */
 
 /* The native shells serve bundled assets from capacitor://localhost (iOS)
    or https://localhost (Android), so they must be checked before the local
@@ -376,7 +377,7 @@ function renderAccountError(message) {
 function renderAccountBar() {
   renderFreeAd();
   const allowance = document.getElementById('session-allowance');
-  if (allowance) allowance.textContent = `Free: up to ${appConfig.freeDailyCardLimit} questions per UTC day from existing cards. Fresh AI generation requires Pro. Your allowance resets at midnight UTC.`;
+  if (allowance) allowance.textContent = `Free: up to ${appConfig.freeDailyCardLimit} questions per UTC day, in lessons and practice together. Writing new content with AI requires Pro. Your allowance resets at midnight UTC.`;
   const bar = document.getElementById('account-bar');
   if (!bar) return;
   const signedIn = Boolean(currentSession?.user);
@@ -384,7 +385,7 @@ function renderAccountBar() {
   bar.classList.remove('hidden');
   bar.innerHTML = signedIn
     ? `<span class="account-chip">👤 <span class="account-email">${escHtml(email)}</span>${currentPlan === 'pro' ? ' <span class="plan-badge plan-pro">PRO</span>' : ' <span class="plan-badge">Free</span>'}</span> <button class="btn btn-sm btn-outline" onclick="APP.signOut()">Sign out</button> <button class="account-delete" type="button" onclick="APP.deleteAccount()">Delete account</button>`
-    : `<span class="account-chip">Free: ${appConfig.freeDailyCardLimit} questions per UTC day · existing wiki &amp; experiments</span> <button class="btn btn-sm btn-outline" onclick="APP.signInGithub()">🐙 Sign in with GitHub</button>`;
+    : `<span class="account-chip">Free: ${appConfig.freeDailyCardLimit} questions per UTC day · library content</span> <button class="btn btn-sm btn-outline" onclick="APP.signInGithub()">🐙 Sign in with GitHub</button>`;
 }
 
 async function renderQuotaBar() {
@@ -476,7 +477,6 @@ const APP = {
   init() {
     this.loadProfile();
     this._loadCustomCards();
-    this.renderPrerequisiteOptions();
     this.renderDeckStats();
     window.addEventListener('hashchange', () => this._handleHashChange());
     this._handleHashChange();
@@ -715,7 +715,7 @@ const APP = {
     const cards = this.sessionCards;
     const slot = this.sessionIndex + 1;
     const target = cards[slot];
-    if (this._isGenerating || !target || target.review || target.retry) return;
+    if (this._isGenerating || !target || target.review || target.retry || isPlainCard(target)) return;
     const request = { cards, slot, target };
     this._prefetchRequest = request;
     this._isGenerating = true;
@@ -820,6 +820,8 @@ const APP = {
     try { cards = JSON.parse(localStorage.getItem('sdf_custom_cards') || '[]'); } catch (_) {}
     for (const card of cards.reverse()) {
       normalizeCardPrerequisites(card);
+      // Cards written before own cards went diagram-free have no wiring.
+      if (String(card.id).startsWith('custom-') && !hasUsableCorrectOptionWiring(card)) card.diagram = false;
       if (!hasUsableCorrectOptionWiring(card) || hasDegenerateLinearOptionTopology(card)) continue;
       if (!SEED_CARDS.some(existing => existing.id === card.id)) SEED_CARDS.unshift(card);
     }
@@ -1123,6 +1125,7 @@ const APP = {
       explanation: card.explanation
     };
     if (Array.isArray(card.nodes)) snapshot.nodes = [...card.nodes];
+    if (isPlainCard(card)) snapshot.diagram = false;
     return snapshot;
   },
 
@@ -1182,10 +1185,10 @@ const APP = {
   /* Distinct topics in the studied set: seed-card topics plus topics seen in
      reviewed-card snapshots or the topic-review ledger. */
   _studiedTopics() {
-    const topics = new Set(this._bundledPracticeCards().map(card => card.topic));
+    const topics = new Set(this._bundledPracticeCards().filter(card => !isPlainCard(card)).map(card => card.topic));
     for (const record of Object.values(this.profile?.cardHistory || {})) {
       if (record && typeof record === 'object' && record.card && typeof record.card === 'object'
-          && typeof record.card.topic === 'string') {
+          && !isPlainCard(record.card) && typeof record.card.topic === 'string') {
         topics.add(record.card.topic);
       }
     }
@@ -1245,7 +1248,7 @@ const APP = {
       this.showScreen('session');
     } finally {
       startButton.disabled = false;
-      startButton.textContent = 'Try 8 questions · allow 5–10 min';
+      startButton.textContent = 'Practice 8 questions · allow 5–10 min';
     }
   },
 
@@ -1531,7 +1534,7 @@ const APP = {
     return [
       ...this._bundledPracticeCards(),
       ...this._loadCachedKeys(), ...snapshots
-    ].map(card => normalizeCardPrerequisites(card)).filter(card =>
+    ].filter(card => !isPlainCard(card)).map(card => normalizeCardPrerequisites(card)).filter(card =>
       hasUsableCorrectOptionWiring(card) && !hasDegenerateLinearOptionTopology(card));
   },
 
@@ -1719,6 +1722,10 @@ const APP = {
     document.getElementById('card-topic').textContent =
       TOPIC_CATALOG[card.topic]?.label || card.topic;
 
+    // A card the learner wrote has no architecture, requirements or level.
+    const plain = isPlainCard(card);
+    document.getElementById('screen-session')?.classList[plain ? 'add' : 'remove']('is-plain-card');
+
     const difficulty = difficultyFromScenario(card.scenario);
     const diffStars = '★'.repeat(difficulty) + '☆'.repeat(5 - difficulty);
     document.getElementById('card-difficulty').textContent = diffStars;
@@ -1744,11 +1751,11 @@ const APP = {
     const prerequisiteParts = [];
     if (knownFirst.length) prerequisiteParts.push(`Know first: ${knownFirst.map(topic => this._wikiLink(topic)).join(', ')}`);
     if (newToYou.size) prerequisiteParts.push(`<span class="card-new-concepts">New to you: ${[...newToYou].map(topic => this._wikiLink(topic)).join(', ')}</span>`);
-    prerequisiteEl.innerHTML = prerequisiteParts.length ? prerequisiteParts.join(' · ') : 'Foundational topic';
+    prerequisiteEl.innerHTML = prerequisiteParts.length ? prerequisiteParts.join(' · ') : (plain ? '' : 'Foundational topic');
 
     // Retrieval practice: keep the design hidden until the learner commits to
     // an option. The answer action reveals every option wiring together.
-    document.getElementById('diagram-container').innerHTML = '<p class="diagram-placeholder">📐 Choose an option to reveal the unified system design</p>';
+    document.getElementById('diagram-container').innerHTML = '<p class="diagram-placeholder">📐 Choose an option to reveal the diagram</p>';
 
     // render options
     const optionsEl = document.getElementById('options');
@@ -1763,7 +1770,7 @@ const APP = {
       const optionPrerequisites = opt.prerequisiteTopics
         .map(topic => this._wikiLink(topic))
         .join(', ');
-      btn.innerHTML = `<span class="option-letter">${opt.id}<span class="option-key">[${keyNum}]</span></span><span class="option-content"><span class="option-text">${escHtml(opt.label)}</span><span class="option-prerequisites">${optionPrerequisites ? `Know first: ${optionPrerequisites}` : 'No additional prerequisites'}</span></span>`;
+      btn.innerHTML = `<span class="option-letter">${opt.id}<span class="option-key">[${keyNum}]</span></span><span class="option-content"><span class="option-text">${escHtml(opt.label)}</span><span class="option-prerequisites">${optionPrerequisites ? `Know first: ${optionPrerequisites}` : plain ? '' : 'No additional prerequisites'}</span></span>`;
       btn.setAttribute('role', 'radio');
       btn.setAttribute('aria-label', `Option ${opt.id}: ${opt.label}`);
       btn.onclick = () => this.answer(opt.id);
@@ -1783,7 +1790,7 @@ const APP = {
       button.disabled = false;
     });
     document.getElementById('next-btn').classList.add('hidden');
-    document.getElementById('regenerate-btn').classList[currentPlan === 'pro' ? 'remove' : 'add']('hidden');
+    document.getElementById('regenerate-btn').classList[currentPlan === 'pro' && !plain ? 'remove' : 'add']('hidden');
     document.getElementById('quality-rating').classList.add('hidden');
     this._renderSessionPips();
     this._renderComboMeter();
@@ -1810,7 +1817,7 @@ const APP = {
     // Reveal the complete candidate wiring immediately after the choice. This
     // is intentionally before confidence submission so the diagram explains
     // the result while the decision is still fresh.
-    Render.diagram(card, 'diagram-container', { reveal: true, compare: true });
+    if (!isPlainCard(card)) Render.diagram(card, 'diagram-container', { reveal: true, compare: true });
     this._renderStrikeButton();
     const chosenButton = (this._optionButtons || [])[this._displayedOptions.findIndex(opt => opt.id === selectedId)];
     const correctButton = (this._optionButtons || [])[this._displayedOptions.findIndex(opt => opt.id === card.correct)];
@@ -1903,10 +1910,14 @@ const APP = {
     if (typeof review._createdAt !== 'number') review._createdAt = Date.now();
     this.saveCardReview(card.id, review);
 
-    // update topic score + mastery tracking
-    this.updateTopicScore(card.topic, correct, 1);
-    this._recordTopicReview(card.topic, card.id, correct);
-    this._recordTopicAnswer(card.topic, correct);
+    // update topic score + mastery tracking. Rank and topic mastery measure
+    // system design, so cards the learner wrote stay out of them.
+    const plain = isPlainCard(card);
+    if (!plain) {
+      this.updateTopicScore(card.topic, correct, 1);
+      this._recordTopicReview(card.topic, card.id, correct);
+      this._recordTopicAnswer(card.topic, correct);
+    }
 
     // track per-card outcomes for this session (mistake review + retries)
     this._sessionResults = this._sessionResults || {};
@@ -1916,8 +1927,10 @@ const APP = {
     if (!correct) this._maybeScheduleRetry(card);
 
     // update global stats + streak
-    this.profile.totalAnswered++;
-    if (correct) this.profile.totalCorrect++;
+    if (!plain) {
+      this.profile.totalAnswered++;
+      if (correct) this.profile.totalCorrect++;
+    }
     this._saveSessionState();
     this._recordStudyDay();
     // show consecutive correct streak
@@ -2127,13 +2140,14 @@ const APP = {
   showStats() {
     this.renderStudyCalendar();
     this.renderMasteryChart();
+    this.renderLearnStats?.();
     const total = this._studiedCardIds().size;
     const mastered = Object.keys(this.profile.topicScores).filter(t => this.isTopicMastered(t)).length;
     const totalTopics = this._studiedTopics().size;
     const statsEl = document.getElementById('stats-global');
     if (statsEl) {
       statsEl.innerHTML = `
-        <strong>Overall Progress</strong><br>
+        <strong>System design practice</strong><br>
         Cards: ${total} studied, ${this.profile.totalAnswered} answered, ${Math.round(100 * this.profile.totalCorrect / Math.max(1, this.profile.totalAnswered))}% correct<br>
         Topics: ${mastered} / ${totalTopics} mastered (${Math.round(100 * mastered / totalTopics)}%)<br>
         Sessions: ${this.profile.totalSessions}<br>
@@ -2247,73 +2261,72 @@ const APP = {
 
   showCreateCard() {
     document.getElementById('create-result').innerHTML = '';
+    this.renderMyCards();
     this.showScreen('create');
   },
 
-  renderPrerequisiteOptions() {
-    const el = document.getElementById('create-prerequisites');
-    if (!el) return;
-    el.innerHTML = Object.entries(TOPIC_CATALOG).map(([topic, details]) =>
-      `<label class="prerequisite-option"><input type="checkbox" value="${topic}"> <span>${details.label}</span></label>`
-    ).join('');
+  _myCards() {
+    return SEED_CARDS.filter(card => isPlainCard(card));
+  },
+
+  renderMyCards() {
+    const count = this._myCards().length;
+    document.querySelectorAll('.my-cards-btn').forEach(button => {
+      button.textContent = `🃏 Practice my cards (${count})`;
+      button.classList[count ? 'remove' : 'add']('hidden');
+    });
+  },
+
+  /* Practice the learner's own cards: due and new ones first, then the ones
+     whose review is closest. */
+  startMyCards() {
+    if (!this._canPractice()) return false;
+    const dueAt = card => this.profile.cardHistory[card.id]?.nextReviewAt || 0;
+    const cards = this._myCards()
+      .sort((a, b) => dueAt(a) - dueAt(b))
+      .slice(0, Math.min(8, this._freeQuestionsRemaining()))
+      .map(card => ({ ...normalizeCardPrerequisites({ ...card }), review: dueAt(card) > 0 }));
+    if (!cards.length) return false;
+    this._startPreparedSession(cards);
+    return true;
   },
 
   saveCreatedCard() {
-    const topic = document.getElementById('create-topic').value.trim().toLowerCase().replace(/\s+/g, '-');
-    const difficulty = parseInt(document.getElementById('create-difficulty').value) || 2;
-    const scenario = document.getElementById('create-scenario').value.trim();
-    const nodes = document.getElementById('create-nodes').value.split(',').map(s => s.trim()).filter(Boolean);
-    const options = [
-      { id: 'A', label: document.getElementById('create-optionA').value.trim() },
-      { id: 'B', label: document.getElementById('create-optionB').value.trim() },
-      { id: 'C', label: document.getElementById('create-optionC').value.trim() }
-    ];
-    const optD = document.getElementById('create-optionD').value.trim();
-    if (optD) options.push({ id: 'D', label: optD });
-    const explanation = document.getElementById('create-explanation').value.trim();
-    const prerequisiteTopics = [...document.querySelectorAll('#create-prerequisites input:checked')]
-      .map(input => input.value)
-      .filter(prerequisite => prerequisite !== topic);
-
-    if (!topic || !scenario || nodes.length < 2 || !options[0].label || !options[1].label || !explanation) {
-      document.getElementById('create-result').innerHTML = '<p style="color:#e53935">Please fill in all required fields (topic, scenario, nodes, options A, B, C, explanation).</p>';
+    const field = id => document.getElementById(id);
+    const text = id => field(id).value.trim();
+    const topic = text('create-topic').toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu, '-').replace(/^-+|-+$/g, '');
+    const scenario = text('create-scenario');
+    const answer = text('create-answer');
+    const wrong = ['create-wrong1', 'create-wrong2', 'create-wrong3'].map(text).filter(Boolean);
+    const explanation = text('create-explanation');
+    const result = field('create-result');
+    if (!topic || !scenario || !answer || !wrong.length || !explanation) {
+      result.innerHTML = '<p style="color:var(--danger)">Please fill in the topic, the question, the right answer, at least one wrong answer, and the explanation.</p>';
       return;
     }
 
+    // The letters are shown with the options, so the right one must vary.
+    const position = Math.floor(Math.random() * (wrong.length + 1));
+    const labels = [...wrong.slice(0, position), answer, ...wrong.slice(position)];
     const card = {
       id: 'custom-' + Date.now().toString(36),
       topic,
-      difficulty: Math.max(1, Math.min(5, difficulty)),
-      prerequisiteTopics,
+      difficulty: 1,
+      diagram: false,
       scenario,
-      nodes,
-      options,
-      correct: 'B',
+      options: labels.map((label, index) => ({ id: 'ABCD'[index], label })),
+      correct: 'ABCD'[position],
       explanation
     };
 
-    // store custom cards in localStorage
     const stored = JSON.parse(localStorage.getItem('sdf_custom_cards') || '[]');
     stored.push(card);
     localStorage.setItem('sdf_custom_cards', JSON.stringify(stored));
-
-    // merge into the working deck
-    const allCards = [...stored.reverse(), ...SEED_CARDS];
-    // rebuild SEED_CARDS reference — replace the const
-    // (we use the SEED_CARDS variable in the app, so we need to push them)
     SEED_CARDS.unshift(card);
 
-    document.getElementById('create-result').innerHTML = `<p style="color:#43a047">✓ Card added to deck! (${stored.length} custom card${stored.length > 1 ? 's' : ''})</p>`;
-    document.getElementById('create-topic').value = '';
-    document.getElementById('create-difficulty').value = '';
-    document.getElementById('create-scenario').value = '';
-    document.getElementById('create-nodes').value = '';
-    document.getElementById('create-optionA').value = '';
-    document.getElementById('create-optionB').value = '';
-    document.getElementById('create-optionC').value = '';
-    document.getElementById('create-optionD').value = '';
-    document.getElementById('create-explanation').value = '';
-    document.querySelectorAll('#create-prerequisites input').forEach(input => { input.checked = false; });
+    result.innerHTML = `<p style="color:var(--success)">✓ Card saved. You have ${stored.length} card${stored.length === 1 ? '' : 's'} of your own.</p>`;
+    ['create-topic', 'create-scenario', 'create-answer', 'create-wrong1', 'create-wrong2', 'create-wrong3', 'create-explanation']
+      .forEach(id => { field(id).value = ''; });
     this.renderDeckStats();
   },
 
@@ -2336,6 +2349,26 @@ const APP = {
     return String(this.profile?.userId || '');
   },
 
+  /* Whether the learner has started on the built-in system design subject. */
+  _practicesSystemDesign() {
+    return Object.keys(this.profile?.topicScores || {}).some(topic => TOPIC_CATALOG[topic])
+      || (this.profile?.game?.readTopics || []).length > 0
+      || Number(this.profile?.sandbox?.runs) > 0;
+  },
+
+  /* What today's quests may ask for, so nobody is sent to a subject they are
+     not learning. */
+  _questNeeds() {
+    return [
+      ...(this._practicesSystemDesign() ? ['system-design'] : []),
+      ...((this.profile?.learning?.goals || []).length ? ['goal'] : [])
+    ];
+  },
+
+  _dailyQuests(game) {
+    return ensureDailyQuests(game, gameToday(), this._gameSeed(), this._questNeeds());
+  },
+
   _gameToast(message) {
     const toast = document.getElementById('achievement-toast');
     if (!toast) return;
@@ -2355,7 +2388,7 @@ const APP = {
   _gameQuest(eventType, amount = 1) {
     const game = this._game();
     if (!game) return [];
-    const completed = advanceQuests(game, eventType, amount, gameToday(), this._gameSeed());
+    const completed = advanceQuests(game, eventType, amount, gameToday(), this._gameSeed(), this._questNeeds());
     for (const quest of completed) {
       if (quest.xp) this._sessionXp = (this._sessionXp || 0) + quest.xp;
       this._gameToast(`✅ Quest complete: ${quest.label} · +${quest.xp} XP${quest.lifeline ? ' · +1 🎯 Strike' : ''}`);
@@ -2417,11 +2450,11 @@ const APP = {
       assisted: this._assisted === true
     });
     if (correct && xp > 0) {
-      game.correctByTopic[card.topic] = (game.correctByTopic[card.topic] || 0) + 1;
+      if (!isPlainCard(card)) game.correctByTopic[card.topic] = (game.correctByTopic[card.topic] || 0) + 1;
       this._gameQuest('correct');
       if ((this._consecutiveCorrect || 0) >= 3) this._gameQuest('combo3');
     }
-    this._gameRefreshStars(card.topic);
+    if (!isPlainCard(card)) this._gameRefreshStars(card.topic);
     return xp;
   },
 
@@ -2481,32 +2514,66 @@ const APP = {
     return `Your path: ${parts.join(' · ')}. ${next}.`;
   },
 
-  /* The single home action: due reviews first, then today's first unfinished
-     quest, then the recommended concept. */
-  play() {
-    const game = this._game();
-    if (!game || this._dueReviewCount() > 0) return this.startSession();
-    const quests = ensureDailyQuests(game, gameToday(), this._gameSeed());
-    const next = quests.items.find(item => !item.done);
-    const quest = next ? questDefinition(next.id) : null;
-    if (quest?.action === 'concept') {
-      const topic = this.recommendedConcept();
-      if (topic) return this.openConcept(topic);
+  /* The one next thing to do, across every subject: revision first, then the
+     newest goal, then system design practice. A backlog of due cards takes one
+     session a day, so it cannot hold a goal back. */
+  _nextUp() {
+    const goals = this._learning?.().goals || [];
+    const ideas = this._learnTotals?.().due || 0;
+    const cards = this._dueReviewCount();
+    if (ideas) {
+      return { label: `Revise ${ideas} idea${ideas === 1 ? '' : 's'} from your goals`, run: () => this.startLearnReview() };
     }
-    return this.startSession();
+    const reviseCards = { label: `Revise ${cards} practice card${cards === 1 ? '' : 's'}`, run: () => this.startSession() };
+    const today = new Date().toISOString().slice(0, 10);
+    const practicedToday = Object.values(this.profile.topicScores || {}).some(score => score?.daysSpanned?.includes?.(today));
+    if (cards && !practicedToday) return reviseCards;
+    for (const goal of goals) {
+      const step = this._learnStep(goal);
+      if (step.type !== 'learn') continue;
+      const concept = goal.concepts.find(item => item.id === step.conceptId);
+      return { label: `Learn ${concept.title} for ${this._learnTitle(goal)}`, run: () => this.continueLearnGoal(goal.id) };
+    }
+    if (cards) return reviseCards;
+    if (this._learning && !this._practicesSystemDesign()) {
+      return { label: goals.length ? 'Pick something new to learn' : 'Pick something to learn', run: () => this._chooseConcept() };
+    }
+    const game = this._game();
+    const quest = game && this._dailyQuests(game).items.find(item => !item.done);
+    if (quest && questDefinition(quest.id)?.action === 'concept') {
+      const topic = this.recommendedConcept();
+      if (topic) return { label: `Explore ${formatPrerequisiteLabel(topic)}`, run: () => this.openConcept(topic) };
+    }
+    return { label: 'Practice system design', run: () => this.startSession() };
+  },
+
+  play() {
+    return this._nextUp().run();
+  },
+
+  /* Go to the box where a new concept is named. */
+  _chooseConcept() {
+    this.showScreen('welcome');
+    this.renderDeckStats();
+    const input = document.getElementById('learn-input');
+    input?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    input?.focus?.({ preventScroll: true });
+    return null;
   },
 
   renderGameHud() {
     const hud = document.getElementById('game-hud');
     const game = this._game();
     if (!hud) return;
-    if (!game) { hud.classList.add('hidden'); return; }
-    hud.classList.remove('hidden');
+    // A first visit leads with choosing a concept, not with an empty score.
+    if (!game || !this._profileHasData()) { hud.classList.add('hidden'); if (!game) return; }
+    else hud.classList.remove('hidden');
     const level = this.getLearningLevel();
     const rank = LEARNING_LEVELS[level - 1] || LEARNING_LEVELS[0];
     const today = gameToday();
-    const quests = ensureDailyQuests(game, today, this._gameSeed());
+    const quests = this._dailyQuests(game);
     const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    set('game-next-up', `Up next: ${this._nextUp().label}`);
     set('game-rank', `Rank ${level} · ${rank.label}`);
     set('game-xp-today', `${xpToday(game, today)} XP today`);
     set('game-xp-total', `${xpThisWeek(game, today)} this week · ${game.xp.total} total`);
@@ -2687,7 +2754,7 @@ const APP = {
   _sessionGameSummaryHtml() {
     const game = this._game();
     if (!game) return '';
-    const quests = ensureDailyQuests(game, gameToday(), this._gameSeed());
+    const quests = this._dailyQuests(game);
     const done = quests.items.filter(item => item.done).length;
     const stats = this._sessionStats();
     const grade = typeof sessionGrade === 'function' ? sessionGrade(stats.answered, stats.correct) : null;
@@ -2960,7 +3027,7 @@ const APP = {
       entry = await this._ensureWiki(parsed.topic);
     } catch (error) {
       const message = error?.code === 'pro_required'
-        ? 'This concept isn’t in Decked’s library yet, and writing a new one needs Pro. ' + upgradeButton('Upgrade to Pro')
+        ? 'This concept isn’t in the system design library yet, and writing a new one needs Pro. ' + upgradeButton('Upgrade to Pro')
         : error?.code === 'quota_exceeded'
           ? 'You’ve reached today’s generation limit. Try again after midnight UTC.'
           : 'Couldn’t add that concept right now. Nothing was added; please try again.';
@@ -2983,6 +3050,18 @@ const APP = {
     return true;
   },
 
+  /* The map only holds system design. A concept from another subject typed
+     there becomes a learning goal instead. */
+  learnFromMap() {
+    const input = document.getElementById('concept-add-input');
+    const name = String(input?.value || '').trim();
+    if (name) {
+      input.value = '';
+      return this.startGoal(name);
+    }
+    return this._chooseConcept();
+  },
+
   _requestStarterCard(topic) {
     return Promise.resolve()
       .then(() => this.fetchCard(topic, 1))
@@ -2999,22 +3078,34 @@ const APP = {
 
   /* ——— Achievements ——— */
 
+  /* Questions answered and topics or concepts mastered, in every subject. */
+  _answeredTotal() {
+    const own = Object.values(this.profile.cardHistory || {})
+      .reduce((sum, record) => sum + (isPlainCard(record?.card) ? Number(record.timesReviewed) || 0 : 0), 0);
+    return this.profile.totalAnswered + own + (this._learnTotals?.().answered || 0);
+  },
+
+  _masteredTotal() {
+    return Object.keys(this.profile.topicScores).filter(topic => this.isTopicMastered(topic)).length
+      + (this._learnTotals?.().mastered || 0);
+  },
+
   _achievementDefs: [
-    { id: 'first-card', label: 'First Card', desc: 'Answer your first card', check: () => this.profile.totalAnswered >= 1 },
-    { id: 'quick-learner', label: 'Quick Learner', desc: '3 correct in a row', check: () => (this._consecutiveCorrect || 0) >= 3 },
-    { id: 'streak-7', label: 'Hot Streak', desc: '7-day study streak', check: () => this.profile.streaks.current >= 7 },
-    { id: 'scholar', label: 'Scholar', desc: 'Master 1 topic', check: () => Object.keys(this.profile.topicScores).filter(t => this.isTopicMastered(t)).length >= 1 },
-    { id: 'master', label: 'Master', desc: 'Master 3 topics', check: () => Object.keys(this.profile.topicScores).filter(t => this.isTopicMastered(t)).length >= 3 },
-    { id: 'dedicated', label: 'Dedicated', desc: 'Answer 50 cards', check: () => this.profile.totalAnswered >= 50 },
-    { id: 'architect', label: 'Architect', desc: 'Answer 100 cards', check: () => this.profile.totalAnswered >= 100 },
-    { id: 'deck-explorer', label: 'Card Explorer', desc: 'Review 25 distinct cards', check: () => Object.keys(this.profile.cardHistory).length >= 25 }
+    { id: 'first-card', label: 'First Answer', desc: 'Answer your first question', check: app => app._answeredTotal() >= 1 },
+    { id: 'quick-learner', label: 'Quick Learner', desc: '3 correct in a row', check: app => Math.max(app._consecutiveCorrect || 0, app._learnSession?.combo || 0) >= 3 },
+    { id: 'streak-7', label: 'Hot Streak', desc: '7-day study streak', check: app => app.profile.streaks.current >= 7 },
+    { id: 'scholar', label: 'Scholar', desc: 'Master 1 topic or concept', check: app => app._masteredTotal() >= 1 },
+    { id: 'master', label: 'Master', desc: 'Master 3 topics or concepts', check: app => app._masteredTotal() >= 3 },
+    { id: 'dedicated', label: 'Dedicated', desc: 'Answer 50 questions', check: app => app._answeredTotal() >= 50 },
+    { id: 'architect', label: 'Centurion', desc: 'Answer 100 questions', check: app => app._answeredTotal() >= 100 },
+    { id: 'deck-explorer', label: 'Card Explorer', desc: 'Review 25 distinct cards', check: app => Object.keys(app.profile.cardHistory).length >= 25 }
   ],
 
   _checkAchievements() {
     const earned = new Set(this.profile.achievements || []);
     const today = new Date().toISOString().split('T')[0];
     for (const def of this._achievementDefs) {
-      if (!earned.has(def.id) && def.check()) {
+      if (!earned.has(def.id) && def.check(this)) {
         earned.add(def.id);
         console.log(`🏆 Achievement unlocked: ${def.label}`);
         // show inline toast
@@ -3127,8 +3218,9 @@ const APP = {
 
   renderDeckStats() {
     const total = this._studiedCardIds().size;
-    const reviewed = Object.keys(this.profile.cardHistory).length;
-    const due = this._dueReviewCount();
+    const learning = this._learnTotals?.() || { learned: 0, due: 0 };
+    const reviewed = Object.keys(this.profile.cardHistory).length + learning.learned;
+    const due = this._dueReviewCount() + learning.due;
 
     // The onboarding intro is only relevant before a user has any study
     // history; returning users land directly on their dashboard.
@@ -3160,6 +3252,7 @@ const APP = {
     this.renderChallengeLadder();
     this.renderGameHud();
     this.renderLearnHome?.();
+    this.renderMyCards();
     // show resume button if session state exists
     const resumeBtn = document.getElementById('resume-btn');
     if (resumeBtn) resumeBtn.classList.toggle('hidden', !localStorage.getItem(this._resumeStorageKey()));
@@ -3262,9 +3355,9 @@ const APP = {
 
   /* ——— Session History ——— */
 
-  _saveSession(cardCount, correct, cards = this.sessionCards) {
+  _saveSession(cardCount, correct, cards = this.sessionCards, title = undefined) {
     const sessions = JSON.parse(localStorage.getItem('sdf_sessions') || '[]');
-    sessions.unshift({ date: new Date().toISOString(), cards: cardCount, correct, topics: [...new Set(cards.map(c => c.topic))] });
+    sessions.unshift({ date: new Date().toISOString(), cards: cardCount, correct, topics: [...new Set(cards.map(c => c.topic))], title });
     if (sessions.length > 50) sessions.length = 50;
     localStorage.setItem('sdf_sessions', JSON.stringify(sessions));
   },
@@ -3278,7 +3371,7 @@ const APP = {
       el.innerHTML = sessions.map((s, i) => {
         const d = new Date(s.date);
         const pct = s.cards > 0 ? Math.round(100 * s.correct / s.cards) : 0;
-        return `<div class="history-item"><span>${d.toLocaleDateString()} ${d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span><span>${s.cards} cards · ${pct}% · ${s.topics.length} topics</span></div>`;
+        return `<div class="history-item"><span>${d.toLocaleDateString()} ${d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span><span>${s.title ? `${this._escapeHtml(s.title)} · ` : ''}${s.cards} question${s.cards === 1 ? '' : 's'} · ${pct}%${s.title ? '' : ` · ${s.topics.length} topics`}</span></div>`;
       }).join('');
     }
     this.showScreen('history');
@@ -3289,7 +3382,7 @@ const APP = {
     const cards = stats.attempts.map(attempt => attempt.card);
     const topics = [...new Set(cards.map(c => c.topic))];
     const lines = [
-      `System Design Flashcards — Session Results`,
+      `Decked — Session Results`,
       `Date: ${new Date().toLocaleString()}`,
       `Cards: ${stats.answered}`,
       `Correct: ${stats.correct} (${stats.percent}%)`,

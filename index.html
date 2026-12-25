@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Decked — Daily System Design Practice</title>
-<meta name="description" content="Practice system design by making architecture decisions: pick between trade-offs, read the reasoning, and let adaptive spaced repetition strengthen your weakest topics.">
-<meta property="og:title" content="Decked — Daily System Design Practice">
-<meta property="og:description" content="Practice system design trade-offs in short daily sessions. Short architecture scenarios, visual explanations, and adaptive review.">
+<title>Decked — Learn Any Concept</title>
+<meta name="description" content="Learn any concept, in any subject. Decked breaks it into what it depends on, teaches each part, and keeps it fresh with spaced repetition.">
+<meta property="og:title" content="Decked — Learn Any Concept">
+<meta property="og:description" content="Learn any concept, in any subject. Decked breaks it into what it depends on, teaches each part, and keeps it fresh with spaced repetition.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://decked.pages.dev">
 <meta property="og:image" content="/icon-512.png">
@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#0b1324">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="SysDesignCards">
+<meta name="apple-mobile-web-app-title" content="Decked">
 </head>
 <body>
 <div class="container">
@@ -32,75 +32,74 @@
       <div id="upgrade-banner" class="upgrade-banner hidden"></div>
       <div class="welcome-title-row">
         <div>
-          <span class="eyebrow">Adaptive system design practice</span>
+          <span class="eyebrow">Learn anything, from the ground up</span>
           <h1>Decked<span class="status-badge" title="Stage: beta">Beta</span></h1>
-          <p class="subtitle">Daily system design practice for your next interview.</p>
+          <p class="subtitle">Name a concept. Understand it, then remember it.</p>
         </div>
         <button id="theme-toggle" class="btn btn-sm btn-outline theme-toggle" onclick="APP.toggleTheme()" aria-label="Toggle color theme">🌙</button>
       </div>
       <div id="quota-bar" class="quota-bar hidden"></div>
     </div>
-    <section class="intro welcome-hero" aria-label="Start a study session">
-      <div id="intro-hero">
-      <h2 id="intro-heading">Practice system design trade-offs in short daily sessions</h2>
-      <p>Preparing for a system design interview? Solve short architecture scenarios, compare the wiring, and revisit your weakest topics. Start free, without an account.</p>
-      </div>
-    <section id="game-hud" class="game-hud hidden" aria-labelledby="game-rank">
+    <section id="intro-hero" class="intro welcome-hero" aria-labelledby="intro-heading">
+      <h2 id="intro-heading">Learn any concept until you know all of it</h2>
+      <p>Pick anything, in any subject. Decked breaks it into the ideas it depends on, teaches them in order, tests every one, and brings each back before you forget it.</p>
+    </section>
+    <section id="game-hud" class="game-hud hidden" aria-labelledby="game-hud-title">
       <div class="game-hud-top">
         <div class="game-hud-status">
-          <span class="eyebrow">Your game</span>
-          <h2 id="game-rank" class="game-rank">Rank 1 · Foundations</h2>
-          <p class="game-hud-meta"><strong id="game-xp-today">0 XP today</strong> · <span id="game-xp-total">0 this week · 0 total</span> · <span id="game-streak">🔥 0-day streak</span> · <span id="game-strikes" title="A Strike crosses out one wrong option on a card. Earn them with five-answer combos and daily quests.">🎯 1 Strike</span></p>
+          <span class="eyebrow">Today</span>
+          <h2 id="game-hud-title" class="game-hud-title"><span id="game-next-up">Up next</span></h2>
+          <p class="game-hud-meta"><strong id="game-xp-today">0 XP today</strong> · <span id="game-xp-total">0 this week · 0 total</span> · <span id="game-streak">🔥 0-day streak</span></p>
         </div>
         <div class="game-hud-actions">
-          <button id="play-btn" class="btn btn-primary game-play-btn" onclick="APP.play()">▶ Play</button>
-          <button class="btn btn-outline" onclick="document.getElementById('learn-input').focus()">🎯 Learn a concept</button>
-          <button class="btn btn-outline" onclick="APP.showConceptLab()">🗺️ World map</button>
+          <button id="play-btn" class="btn btn-primary game-play-btn" onclick="APP.play()">▶ Continue</button>
           <button id="rematch-btn" class="btn btn-outline hidden" onclick="APP.startRematch()">🔁 Rematch (0)</button>
         </div>
       </div>
       <h3 class="game-quests-title">Today's quests</h3>
       <ul id="game-quests" class="game-quests"></ul>
-      <p id="game-path-summary" class="game-next-concept"></p>
-      <p id="game-next-concept" class="game-next-concept"></p>
-    </section>
-    <div class="welcome-actions" aria-label="Study actions">
-      <button id="start-session-btn" class="btn btn-primary" onclick="APP.startSession()">Try 8 questions · allow 5–10 min</button>
-      <button id="resume-btn" class="btn btn-outline hidden" onclick="APP.resumeSession()">▶ Resume Unfinished Session</button>
-      <button class="btn btn-success" onclick="APP.startQuickReview()">⏱ Quick Review (2 min)</button>
-    </div>
-    <p id="session-allowance" class="session-allowance">Free: up to 100 questions per UTC day from existing cards. Fresh AI generation requires Pro. Your allowance resets at midnight UTC.</p>
-      <details class="about-details">
-        <summary>How practice works</summary>
-      <ol class="how-list">
-        <li><strong>Read the scenario.</strong> e.g. "A client pushes 1,000 events/s to a downstream service."</li>
-        <li><strong>Pick an approach.</strong> 2-4 options; one fits the constraints best.</li>
-        <li><strong>Learn the trade-offs.</strong> Every card explains why the winner wins and the rest fail.</li>
-        <li><strong>Study adaptively.</strong> Sessions target your weakest topics, and spaced repetition resurfaces cards before you forget.</li>
-      </ol>
-      </details>
-      <details class="about-details">
-        <summary>How cards are made</summary>
-        <p>Cards are generated with AI assistance and cached for reuse. Automatic checks verify required fields, answer labels, and diagram connections before accepting a generated card; they do not verify technical accuracy. Explanations can be wrong. Use “Report an explanation” after answering to send the card details for review. Saved cards remain available for offline review, with seed cards as a fallback.</p>
-      </details>
-      <details class="about-details">
-        <summary>Privacy &amp; your data</summary>
-        <p>No account required. Progress is saved in your browser and synchronized with the server using a device identifier, or your account when signed in. Custom cards, bookmarks, and session resume state stay in this browser. Fresh card requests also go through the server. Read the full <a class="policy-link" href="/privacy">privacy policy</a>.</p>
-      </details>
     </section>
     <section id="learn-home" class="learn-home" aria-labelledby="learn-home-title">
-      <h2 id="learn-home-title">🎯 Learn any concept, from the ground up</h2>
-      <p>Name anything you want to understand, in any subject. Decked breaks it into what it depends on, skips what you already know, teaches the rest in order, and revises it until you have mastered every part.</p>
+      <h2 id="learn-home-title">🎯 What do you want to learn?</h2>
+      <p>Name a concept from any subject. You skip what you already know and learn the rest in order.</p>
       <form id="learn-form" class="learn-form" onsubmit="event.preventDefault();APP.submitLearnGoal()">
         <label for="learn-input" class="sr-only">Concept to learn</label>
         <input id="learn-input" type="text" maxlength="80" autocomplete="off" placeholder="e.g. photosynthesis, Bayes' theorem, inflation">
         <button type="submit" class="btn btn-primary">Teach me</button>
       </form>
+      <div id="learn-examples" class="learn-examples" role="group" aria-label="Examples">
+        <span>For example:</span>
+        <button type="button" onclick="APP.suggestLearnGoal(this)">Photosynthesis</button>
+        <button type="button" onclick="APP.suggestLearnGoal(this)">Bayes’ theorem</button>
+        <button type="button" onclick="APP.suggestLearnGoal(this)">Inflation</button>
+        <button type="button" onclick="APP.suggestLearnGoal(this)">The French Revolution</button>
+        <button type="button" onclick="APP.suggestLearnGoal(this)">Musical scales</button>
+      </div>
       <p class="learn-home-note">Paths already in the library are free. Writing a new one needs Pro. The concept name is sent to our AI provider, and the lessons are shared with other learners, so leave out personal details.</p>
       <button id="learn-review-btn" type="button" class="btn btn-success hidden" onclick="APP.startLearnReview()">🔁 Revise what you know</button>
-      <ul id="learn-goals" class="learn-goals"></ul>
+      <div class="subject-links learn-own-cards">
+        <button type="button" class="btn btn-sm btn-outline" onclick="APP.showCreateCard()">✏️ Write your own card</button>
+        <button type="button" class="btn btn-sm btn-outline hidden my-cards-btn" onclick="APP.startMyCards()">🃏 Practice my cards</button>
+      </div>
+      <div id="learn-goals"></div>
     </section>
-    <section id="sample-challenge" class="sample-challenge" aria-labelledby="sample-heading">
+    <section id="system-design-home" class="subject-home" aria-labelledby="system-design-title">
+      <span class="eyebrow">Ready-made subject · free</span>
+      <h2 id="system-design-title">🏗️ System design</h2>
+      <p>Practice cards with architecture diagrams, a map of concepts, and experiments you can run. It works right away, with nothing to write first.</p>
+      <p class="subject-status"><strong id="game-rank">Rank 1 · Foundations</strong> · <span id="game-strikes" title="A Strike crosses out one wrong option on a card. Earn them with five-answer combos and daily quests.">🎯 1 Strike</span></p>
+      <p id="game-path-summary" class="subject-note"></p>
+      <p id="game-next-concept" class="subject-note"></p>
+    <div class="welcome-actions" aria-label="System design practice">
+      <button id="start-session-btn" class="btn btn-primary" onclick="APP.startSession()">Practice 8 questions · allow 5–10 min</button>
+      <button id="resume-btn" class="btn btn-outline hidden" onclick="APP.resumeSession()">▶ Resume Unfinished Session</button>
+      <button class="btn btn-success" onclick="APP.startQuickReview()">⏱ Quick Review (2 min)</button>
+    </div>
+      <div class="subject-links">
+        <button class="btn btn-sm btn-outline" onclick="APP.showConceptLab()">🗺️ World map</button>
+        <button class="btn btn-sm btn-outline" onclick="APP.showDesignDecisions()">⚖️ Design decisions</button>
+      </div>
+      <section id="sample-challenge" class="sample-challenge" aria-labelledby="sample-heading">
       <span class="eyebrow">Try a trade-off</span>
       <h2 id="sample-heading">An upload takes 20 seconds to process. Where should the work happen?</h2>
       <p>Your API must acknowledge accepted uploads within 300 ms. Files must survive worker restarts, and users can check processing status later.</p>
@@ -120,11 +119,31 @@
         <button class="btn btn-primary" onclick="APP.startSession()">Practice 8 questions · allow 5–10 min →</button>
       </template>
     </section>
+    </section>
+    <p id="session-allowance" class="session-allowance">Free: up to 100 questions per UTC day, in lessons and practice together. Writing new content with AI requires Pro. Your allowance resets at midnight UTC.</p>
+    <div class="about-list">
+      <details class="about-details">
+        <summary>How learning works</summary>
+      <ol class="how-list">
+        <li><strong>Break it down.</strong> A concept becomes a path of smaller ideas, starting from what most people learned at school.</li>
+        <li><strong>Learn one idea at a time.</strong> Each is explained with an example, then tested straight away. Missed ideas come back in the same session.</li>
+        <li><strong>Skip what you know.</strong> A quick check lets you pass over an idea without the lesson.</li>
+        <li><strong>Keep it.</strong> Spaced repetition brings every idea back before you are likely to forget it. A concept is mastered once you have recalled all of it over time.</li>
+      </ol>
+      </details>
+      <details class="about-details">
+        <summary>How content is made</summary>
+        <p>Lessons and practice cards are written with AI and kept for reuse. Automatic checks verify their structure, not their accuracy. Explanations can be wrong. Use “Report a mistake” in a lesson, or “Report an explanation” on a card, to send it for review. Saved cards remain available for offline review, with seed cards as a fallback.</p>
+      </details>
+      <details class="about-details">
+        <summary>Privacy &amp; your data</summary>
+        <p>No account required. Progress is saved in your browser and synchronized with the server using a device identifier, or your account when signed in. Bookmarks and session resume state stay in this browser. So do cards you write, until you practice them: then they are saved with your progress. Requests for new content also go through the server. Read the full <a class="policy-link" href="/privacy">privacy policy</a>.</p>
+      </details>
+    </div>
     <details id="dashboard-tools" class="dashboard-tools">
       <summary>More: progress, stats &amp; tools</summary>
-    <div id="achievement-toast" class="toast"></div>
     <div class="stats-row">
-      <div class="stat-card"><div class="stat-num" id="stat-total">0</div><div class="stat-label">Cards</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-total">0</div><div class="stat-label">Practice cards</div></div>
       <div class="stat-card"><div class="stat-num" id="stat-reviewed">0</div><div class="stat-label">Learned</div></div>
       <div class="stat-card"><div class="stat-num" id="stat-due">0</div><div class="stat-label">Due Now</div></div>
       <div class="stat-card"><div class="stat-num" id="stat-streak">0</div><div class="stat-label">Day Streak</div></div>
@@ -132,7 +151,7 @@
     <section id="challenge-ladder" class="challenge-ladder" aria-labelledby="learning-level-title">
       <div class="challenge-ladder-heading">
         <div>
-          <span class="eyebrow">Progressive challenge</span>
+          <span class="eyebrow">System design rank</span>
           <h2 id="learning-level-title">Level 1 · Foundations</h2>
           <p id="learning-level-copy">Name the right building block.</p>
         </div>
@@ -149,7 +168,7 @@
       <div id="study-goal" class="study-goal">
       <div class="study-goal-header">
         <span><span class="goal-icon" aria-hidden="true">✦</span> Daily Goal</span>
-        <span><input type="number" id="goal-target" class="goal-input" value="10" min="1" max="50" onchange="APP.setGoal(this.value)"> cards</span>
+        <span><input type="number" id="goal-target" class="goal-input" value="10" min="1" max="50" onchange="APP.setGoal(this.value)"> questions</span>
       </div>
       <div id="goal-progress"><div id="goal-fill"></div></div>
       </div>
@@ -160,13 +179,12 @@
     </section>
     <section class="profile-section" aria-labelledby="profile-heading">
       <h2 id="profile-heading">Your Profile</h2>
+      <h3>System design topics</h3>
       <div id="topic-breakdown"></div>
       <nav class="profile-actions" aria-label="Profile tools">
-        <button class="btn btn-outline" onclick="APP.showCreateCard()">✏️ Create Your Own Card</button>
+        <button class="btn btn-outline" onclick="APP.showCreateCard()">✏️ Write Your Own Card</button>
         <button class="btn btn-outline" onclick="APP.showStats()">📊 View Statistics</button>
         <button class="btn btn-outline" onclick="APP.showHistory()">📜 Session History</button>
-        <button class="btn btn-outline" onclick="APP.showConceptLab()">📚 Explore Concept Lab</button>
-        <button class="btn btn-outline" onclick="APP.showDesignDecisions()">⚖️ Design Decisions</button>
         <button class="btn btn-outline" onclick="APP.showScreen('search');APP.filterCards()">🔍 Search Cards</button>
         <button class="btn btn-outline" onclick="APP.showScreen('bookmarks');APP.renderBookmarks()">🔖 Bookmarks</button>
         <button class="btn btn-outline" onclick="APP.toggleContrast()">♿ Toggle High Contrast</button>
@@ -199,7 +217,7 @@
   <div id="screen-concepts" class="screen hidden">
     <div class="concept-index-topline">
       <div>
-        <span class="eyebrow">World map · read · test · master</span>
+        <span class="eyebrow">System design · world map</span>
         <h1>Concept Lab</h1>
         <p class="screen-intro">Each area is a world. Read a concept for your first star, clear its sandbox situations for the second, and master it for the third. Nothing is locked.</p>
       </div>
@@ -219,12 +237,12 @@
         <button id="map-view-path" class="map-view-btn" type="button" aria-pressed="false" onclick="APP.setMapView('path')">🧭 Learning path</button>
       </div>
       <form id="concept-add" class="concept-add" onsubmit="event.preventDefault();APP.addConcept()">
-        <label for="concept-add-input" class="concept-add-label">Add a concept to your map</label>
+        <label for="concept-add-input" class="concept-add-label">Add a system design concept to your map</label>
         <div class="concept-add-row">
           <input id="concept-add-input" class="concept-add-input" type="text" maxlength="60" autocomplete="off" placeholder="e.g. bloom filters, write-ahead log">
           <button id="concept-add-btn" class="btn btn-primary" type="submit">＋ Add concept</button>
         </div>
-        <p class="concept-add-note">Concepts already in Decked's library are free to add. Writing a brand-new concept, its sandbox, and its starter card uses AI generation, which needs Pro. Nothing is generated until you press Add.</p>
+        <p class="concept-add-note">Concepts already in Decked's library are free to add. Writing a brand-new concept, its sandbox, and its starter card uses AI generation, which needs Pro. Nothing is generated until you press Add. <button type="button" class="link-btn" onclick="APP.learnFromMap()">Learn a concept from another subject instead</button></p>
         <p id="concept-add-status" class="concept-add-status" role="status" aria-live="polite"></p>
       </form>
       <div id="concept-recommended" class="concept-recommended hidden" role="status"></div>
@@ -236,25 +254,25 @@
   <!-- Create Card -->
   <div id="screen-create" class="screen hidden">
     <h1>Create a Card</h1>
-    <p class="screen-intro">Write your own system design scenario to add to the deck.</p>
+    <p class="screen-intro">Write a question of your own, on any subject. Decked asks it again before you are likely to forget the answer.</p>
     <div class="create-form">
-      <input id="create-topic" class="form-field" placeholder="Topic (e.g. caching, queues, databases)">
-      <input id="create-difficulty" class="form-field" type="number" min="1" max="5" placeholder="Difficulty (1-5)">
-      <fieldset class="prerequisite-fieldset">
-        <legend>Topics to know first</legend>
-        <div id="create-prerequisites" class="prerequisite-options"></div>
-      </fieldset>
-      <textarea id="create-scenario" class="form-field" placeholder="Describe the scenario..." rows="4"></textarea>
-      <input id="create-nodes" class="form-field" placeholder="Nodes (comma-separated, e.g. Client, API Server, DB)">
-      <input id="create-optionA" class="form-field" placeholder="Option A">
-      <input id="create-optionB" class="form-field" placeholder="Option B (correct)">
-      <input id="create-optionC" class="form-field" placeholder="Option C">
-      <input id="create-optionD" class="form-field" placeholder="Option D (optional)">
-      <textarea id="create-explanation" class="form-field" placeholder="Why is B correct? Explain the trade-offs..." rows="3"></textarea>
+      <label class="create-label" for="create-topic">Topic</label>
+      <input id="create-topic" class="form-field" maxlength="60" placeholder="e.g. cell biology, Spanish verbs, caching">
+      <label class="create-label" for="create-scenario">Question</label>
+      <textarea id="create-scenario" class="form-field" placeholder="e.g. A cell has no mitochondria. Which process can still make ATP?" rows="3"></textarea>
+      <label class="create-label" for="create-answer">Right answer</label>
+      <input id="create-answer" class="form-field">
+      <label class="create-label" for="create-wrong1">Wrong answers (one is enough)</label>
+      <input id="create-wrong1" class="form-field">
+      <input id="create-wrong2" class="form-field" aria-label="Second wrong answer (optional)">
+      <input id="create-wrong3" class="form-field" aria-label="Third wrong answer (optional)">
+      <label class="create-label" for="create-explanation">Why is it right?</label>
+      <textarea id="create-explanation" class="form-field" rows="3"></textarea>
     </div>
     <div class="secondary-actions">
-      <button class="btn btn-primary" onclick="APP.saveCreatedCard()">Add to Deck</button>
-      <button class="btn btn-outline" onclick="APP.showScreen('welcome')">Cancel</button>
+      <button class="btn btn-primary" onclick="APP.saveCreatedCard()">Save card</button>
+      <button class="btn btn-outline hidden my-cards-btn" onclick="APP.startMyCards()">🃏 Practice my cards</button>
+      <button class="btn btn-outline" onclick="APP.showScreen('welcome');APP.renderDeckStats()">Dashboard</button>
     </div>
     <div id="create-result" style="margin-top:12px;"></div>
   </div>
@@ -312,7 +330,7 @@
       </div>
       <aside class="session-diagram" aria-label="Architecture diagram">
         <div class="diagram-panel-header">
-          <strong>System design</strong>
+          <strong>Diagram</strong>
         </div>
         <div id="diagram-container"></div>
       </aside>
@@ -345,7 +363,7 @@
   <div id="screen-search" class="screen hidden">
     <h1>Search Cards</h1>
     <div style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap;">
-      <input id="search-input" placeholder="Search scenarios..." style="flex:1;padding:8px;border:2px solid var(--card-border);border-radius:8px;font-size:0.9rem;background:var(--card-bg);color:var(--fg);" oninput="APP.filterCards()">
+      <input id="search-input" placeholder="Search questions..." style="flex:1;padding:8px;border:2px solid var(--card-border);border-radius:8px;font-size:0.9rem;background:var(--card-bg);color:var(--fg);" oninput="APP.filterCards()">
       <select id="topic-filter" style="padding:8px;border:2px solid var(--card-border);border-radius:8px;background:var(--card-bg);color:var(--fg);font-size:0.85rem;" onchange="APP.filterCards()"><option value="">All topics</option><option value="caching">Caching</option><option value="queues">Queues</option><option value="databases">DB</option><option value="consensus">Consensus</option><option value="api-design">API</option><option value="loadbalancing">LB</option></select>
       <input id="diff-filter" type="number" min="0" max="5" placeholder="Difficulty" style="width:80px;padding:8px;border:2px solid var(--card-border);border-radius:8px;background:var(--card-bg);color:var(--fg);font-size:0.85rem;" onchange="APP.filterCards()">
     </div>
@@ -440,9 +458,11 @@
   <!-- Statistics Dashboard -->
   <div id="screen-stats" class="screen hidden">
     <h1>Statistics</h1>
+    <h2>Subjects you are learning</h2>
+    <div id="learn-stats" class="learn-stats"></div>
     <h2>Study Calendar</h2>
     <div id="study-calendar" class="study-calendar" aria-label="Study activity over the last year"></div>
-    <h2>Topic Mastery</h2>
+    <h2>System design topics</h2>
     <div id="mastery-chart" style="margin:12px 0;"></div>
     <div id="coverage-heatmap" class="coverage-heatmap" aria-live="polite"></div>
     <h2>Radar View</h2>
@@ -489,6 +509,8 @@
     <div id="wiki-modal-body" class="wiki-modal-body"></div>
   </div>
 </div>
+
+<div id="achievement-toast" class="toast"></div>
 
 <!-- Feedback Modal (filed as a GitHub issue in the project repository) -->
 <div id="feedback-modal" class="wiki-modal hidden" role="dialog" aria-modal="true" aria-label="Send feedback">
@@ -549,7 +571,7 @@ if ('serviceWorker' in navigator && !DeckedPlatform.isNative) {
 </script>
 <footer>
   <p><button type="button" class="footer-btn" onclick="APP.openFeedbackModal()">💬 Send feedback</button> · <a class="footer-btn" href="/privacy">Privacy</a></p>
-  <p class="footer-status">System Design Flashcards · Beta</p>
+  <p class="footer-status">Decked · Beta</p>
 </footer>
 </body>
 </html>

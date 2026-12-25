@@ -36,6 +36,21 @@ Object.assign(APP, {
     return this._learnState;
   },
 
+  /* Totals across every goal, for the dashboard and achievements. */
+  _learnTotals() {
+    const state = this._learning();
+    const totals = { answered: 0, correct: 0, learned: 0, mastered: 0, due: dueObjectives(state).length };
+    for (const { results } of Object.values(state.concepts)) {
+      for (const result of results) {
+        totals.answered += (result?.right || 0) + (result?.wrong || 0);
+        totals.correct += result?.right || 0;
+      }
+      if (results.every(isObjectivePassed)) totals.learned++;
+      if (results.every(isObjectiveMastered)) totals.mastered++;
+    }
+    return totals;
+  },
+
   _learnGoal(goalId) {
     return this._learning().goals.find(goal => goal.id === goalId) || null;
   },
@@ -131,6 +146,13 @@ Object.assign(APP, {
     return this.startGoal(name);
   },
 
+  /* An example fills the box; the learner still decides to start. */
+  suggestLearnGoal(button) {
+    const input = document.getElementById('learn-input');
+    input.value = button.textContent.trim();
+    input.focus();
+  },
+
   /* Learn a concept that is already on the world map. Library titles such as
      "Replication" need their field to be unambiguous. */
   startGoalForConcept(topic) {
@@ -189,7 +211,7 @@ Object.assign(APP, {
     const list = document.getElementById('learn-goals');
     if (!list) return;
     const state = this._learning();
-    list.innerHTML = state.goals.map(goal => {
+    const card = goal => {
       const progress = goalProgress(classifyGoal(goal, state, this._learnKnown(goal)));
       const id = this._escapeHtml(goal.id);
       return `<li class="learn-goal-card">
@@ -200,7 +222,13 @@ Object.assign(APP, {
         </button>
         ${this._learnActionHtml(goal, 'btn-sm')}
       </li>`;
-    }).join('');
+    };
+    list.innerHTML = goalsBySubject(state.goals).map(({ subject, goals }) => `<section class="learn-subject">
+        <h3>${this._escapeHtml(subject)}</h3>
+        <ul class="learn-goals">${goals.map(card).join('')}</ul>
+      </section>`).join('');
+    // Examples are for a learner who has not found their first concept yet.
+    document.getElementById('learn-examples')?.classList[state.goals.length ? 'add' : 'remove']('hidden');
     const due = dueObjectives(state).length;
     const review = document.getElementById('learn-review-btn');
     if (review) {
@@ -208,6 +236,29 @@ Object.assign(APP, {
       review.classList[due ? 'remove' : 'add']('hidden');
     }
     if (this._currentRoute() === 'learn') this.showLearnGoal();
+  },
+
+  /* Statistics: progress per subject, counting each concept once. */
+  renderLearnStats() {
+    const el = document.getElementById('learn-stats');
+    if (!el) return;
+    const state = this._learning();
+    if (!state.goals.length) {
+      el.innerHTML = '<p>Start a learning goal on the dashboard to see each subject here.</p>';
+      return;
+    }
+    const totals = this._learnTotals();
+    el.innerHTML = goalsBySubject(state.goals).map(({ subject, goals }) => {
+      const concepts = new Map(goals.flatMap(goal => classifyGoal(goal, state, this._learnKnown(goal)))
+        .map(item => [item.concept.id, item]));
+      const progress = goalProgress([...concepts.values()]);
+      return `<div class="learn-stat-row">
+        <strong>${this._escapeHtml(subject)}</strong>
+        <span>${progress.learnedConcepts} of ${progress.concepts} concepts learned · ${progress.percent}% mastered</span>
+        ${this._learnBarHtml(progress.percent)}
+      </div>`;
+    }).join('') + (totals.answered
+      ? `<p>${totals.answered} question${totals.answered === 1 ? '' : 's'} answered in lessons, ${Math.round(100 * totals.correct / totals.answered)}% right.</p>` : '');
   },
 
   _learnBarHtml(percent) {
@@ -275,7 +326,8 @@ Object.assign(APP, {
     const id = this._escapeHtml(goal.id);
     const deeper = goal.level < 3 && progress.learnedConcepts === progress.concepts
       && !this._learning().goals.some(item => item.name === goal.name && item.level === goal.level + 1);
-    el.innerHTML = `<h1>${this._escapeHtml(this._learnTitle(goal))}</h1>
+    el.innerHTML = `<span class="eyebrow">${this._escapeHtml(planSubject(goal))}</span>
+      <h1>${this._escapeHtml(this._learnTitle(goal))}</h1>
       <p class="screen-intro">${this._escapeHtml(goal.summary)}</p>
       <div class="learn-panel">
         <p class="learn-progress-text"><strong>${progress.percent}% mastered</strong> · ${progress.learnedConcepts} of ${progress.concepts} concepts learned · ${progress.passed} of ${progress.objectives} skills passed</p>
@@ -371,7 +423,7 @@ Object.assign(APP, {
     if (mode !== 'read' && !this._canPractice()) { this.showScreen('welcome'); return null; }
     const goal = goalId ? this._learnGoal(goalId) : null;
     const session = {
-      goalId, mode, conceptId, reviews, lessons: {}, steps: [], index: 0, retries: {}, answers: [], error: null,
+      goalId, mode, conceptId, reviews, lessons: {}, steps: [], index: 0, retries: {}, answers: [], combo: 0, error: null,
       title: conceptId ? goal.concepts.find(item => item.id === conceptId).title : 'Revision', ready: false
     };
     this._learnSession = session;
@@ -524,6 +576,7 @@ Object.assign(APP, {
     if (!entry) { this.leaveLearnSession(); return; }
     step.chosen = choice;
     const correct = choice === step.question.correct;
+    const wasLearned = entry.results.every(isObjectivePassed);
     const result = recordObjectiveAnswer(entry, step.objective, {
       correct, questionId: step.question.id, check: step.mode === 'check'
     });
@@ -543,7 +596,11 @@ Object.assign(APP, {
     this._gameAward(`learn:${key}:${result.right + result.wrong}`, {
       type: 'answer', correct, difficulty: step.mode === 'review' ? 2 : 1
     });
+    session.combo = correct ? session.combo + 1 : 0;
     if (correct) this._gameQuest('correct');
+    if (session.combo === 3) this._gameQuest('combo3');
+    if (!wasLearned && entry.results.every(isObjectivePassed)) this._gameQuest('conceptLearned');
+    this._checkAchievements();
     this._fx('haptic', correct ? 15 : [30, 40, 30]);
     this.saveProfile();
     const scroll = window.scrollY;
@@ -566,7 +623,12 @@ Object.assign(APP, {
 
   _finishLearnSession(session) {
     session.finished = true;
-    if (session.answers.length) this._gameQuest('session');
+    if (session.answers.length) {
+      this._gameQuest('session');
+      const goal = session.goalId ? this._learnGoal(session.goalId) : null;
+      this._saveSession(session.answers.length, session.answers.filter(answer => answer.correct).length, [],
+        goal && session.conceptId ? `${session.title} (${goal.title})` : goal ? `${goal.title} revision` : 'Revision');
+    }
     session.newlyMastered = [];
     for (const goal of this._learning().goals) {
       if (goal.masteredAt || this._learnStep(goal).type !== 'done') continue;

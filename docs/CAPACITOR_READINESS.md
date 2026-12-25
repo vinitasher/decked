@@ -113,7 +113,7 @@ configuration for this repository would be conceptually:
 ```json
 {
   "appId": "com.example.systemdesignflashcards",
-  "appName": "System Design Flashcards",
+  "appName": "Decked",
   "webDir": ".pages-dist"
 }
 ```

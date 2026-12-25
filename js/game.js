@@ -38,14 +38,18 @@ const GAME_XP = Object.freeze({
 });
 
 /* Quest pool. Each quest advances on one event type. `short` quests can be
-   finished in under three minutes; every day includes at least one. */
+   finished in under three minutes; every day includes at least one. `needs`
+   names what a learner must have before a quest makes sense: 'system-design'
+   for the sandbox and world map, 'goal' for a learning goal. The rest can be
+   done in any subject. */
 const GAME_QUESTS = Object.freeze([
-  { id: 'finish-session', label: 'Finish a practice session', event: 'session', target: 1, short: false, action: 'session' },
-  { id: 'correct-5', label: 'Answer 5 cards correctly', event: 'correct', target: 5, short: false, action: 'session' },
+  { id: 'finish-session', label: 'Finish a session', event: 'session', target: 1, short: false, action: 'session' },
+  { id: 'correct-5', label: 'Answer 5 questions correctly', event: 'correct', target: 5, short: false, action: 'session' },
   { id: 'combo-3', label: 'Get 3 correct answers in a row', event: 'combo3', target: 1, short: true, action: 'session' },
-  { id: 'clear-situation', label: 'Clear a sandbox situation with a correct prediction', event: 'situation', target: 1, short: true, action: 'concept' },
-  { id: 'predict-3', label: 'Make 3 correct sandbox predictions', event: 'prediction', target: 3, short: false, action: 'concept' },
-  { id: 'new-star', label: 'Earn a star on a new concept', event: 'newStar', target: 1, short: true, action: 'concept' }
+  { id: 'clear-situation', label: 'Clear a sandbox situation with a correct prediction', event: 'situation', target: 1, short: true, action: 'concept', needs: 'system-design' },
+  { id: 'predict-3', label: 'Make 3 correct sandbox predictions', event: 'prediction', target: 3, short: false, action: 'concept', needs: 'system-design' },
+  { id: 'new-star', label: 'Earn a star on a new concept', event: 'newStar', target: 1, short: true, action: 'concept', needs: 'system-design' },
+  { id: 'learn-concept', label: 'Learn one concept from your goals', event: 'conceptLearned', target: 1, short: false, action: 'learn', needs: 'goal' }
 ]);
 
 function gameToday(now = Date.now()) {
@@ -301,9 +305,11 @@ function _hashString(value) {
 }
 
 /* Three quests for a UTC day, chosen only from the date and the learner's
-   identity so they match across reloads and devices. At least one is short. */
-function dailyQuestIds(date, seed = '') {
+   identity so they match across reloads and devices. At least one is short.
+   `has` lists what the learner has (see `needs`); by default, everything. */
+function dailyQuestIds(date, seed = '', has = ['system-design', 'goal']) {
   const ranked = GAME_QUESTS
+    .filter(quest => !quest.needs || has.includes(quest.needs))
     .map(quest => ({ quest, rank: _hashString(`${date}|${seed}|${quest.id}`) }))
     .sort((a, b) => a.rank - b.rank || a.quest.id.localeCompare(b.quest.id))
     .map(item => item.quest);
@@ -314,11 +320,11 @@ function dailyQuestIds(date, seed = '') {
   return picked.map(quest => quest.id);
 }
 
-function ensureDailyQuests(game, today = gameToday(), seed = '') {
+function ensureDailyQuests(game, today = gameToday(), seed = '', has = undefined) {
   if (game.quests.date === today && game.quests.items.length === 3) return game.quests;
   game.quests = {
     date: today,
-    items: dailyQuestIds(today, seed).map(id => {
+    items: dailyQuestIds(today, seed, has).map(id => {
       const quest = GAME_QUESTS.find(item => item.id === id);
       return { id, progress: 0, target: quest.target, done: false };
     })
@@ -332,8 +338,8 @@ function questDefinition(id) {
 
 /* Advance today's quests for one event. Completed quests award quest XP once.
    Returns the quests completed by this event. */
-function advanceQuests(game, eventType, amount = 1, today = gameToday(), seed = '') {
-  ensureDailyQuests(game, today, seed);
+function advanceQuests(game, eventType, amount = 1, today = gameToday(), seed = '', has = undefined) {
+  ensureDailyQuests(game, today, seed, has);
   const completed = [];
   for (const item of game.quests.items) {
     const quest = questDefinition(item.id);

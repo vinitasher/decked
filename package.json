@@ -2,7 +2,7 @@
   "name": "decked",
   "private": true,
   "version": "1.0.0",
-  "description": "Decked: system design flash cards, a Cloudflare Pages PWA with Capacitor iOS and Android shells.",
+  "description": "Decked: learn any concept with lessons and spaced repetition. A Cloudflare Pages PWA with Capacitor iOS and Android shells.",
   "scripts": {
     "build": "bash build.sh",
     "build:native": "node scripts/build-native.mjs",

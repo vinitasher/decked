@@ -71,6 +71,27 @@ function _normalizeResult(value) {
   };
 }
 
+/* The subject a plan is filed under. Software plans always share Decked's
+   built-in subject; plans written before subjects existed have none. */
+function planSubject(plan) {
+  if (plan.domain === 'software-systems') return 'System design';
+  const subject = typeof plan.subject === 'string' ? plan.subject.trim().slice(0, 40) : '';
+  return subject || 'Other subjects';
+}
+
+/* Goals by subject, in the order the learner last added to each. Spelling
+   variants such as "biology" and "Biology" are one subject. */
+function goalsBySubject(goals) {
+  const groups = new Map();
+  for (const goal of goals) {
+    const subject = planSubject(goal);
+    const key = subject.toLowerCase();
+    if (!groups.has(key)) groups.set(key, { subject, goals: [] });
+    groups.get(key).goals.push(goal);
+  }
+  return [...groups.values()];
+}
+
 /* Coerce a stored or freshly fetched plan, or return null when unusable. */
 function normalizePlan(value) {
   if (!_isObject(value) || typeof value.id !== 'string' || !_GOAL_ID.test(value.id)
@@ -98,6 +119,7 @@ function normalizePlan(value) {
     title: String(value.title || value.name || value.id),
     summary: String(value.summary || ''),
     domain: value.domain === 'software-systems' ? 'software-systems' : 'other',
+    subject: typeof value.subject === 'string' ? value.subject.trim().slice(0, 40) : '',
     concepts
   };
 }
