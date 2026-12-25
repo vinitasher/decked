@@ -1,6 +1,8 @@
 /* Cloudflare Pages Function: break any concept into its dependencies.
-   GET /api/learn/plan?name=<concept>&level=<1-3>
-   Library plans are free; writing a new one needs Pro. */
+   GET /api/learn/plan?name=<concept>&level=<1-3>[&lessons=1]
+   Library plans are free; writing a new one needs Pro.
+   With lessons=1 the response lists the concepts whose lesson already exists as
+   `written`, so the free plan can show where a path ends. */
 
 import { resolveEntitlement } from '../../shared/entitlement.js';
 import {
@@ -11,10 +13,20 @@ import {
   generateValidJson,
   goalIdForName,
   learnResponse,
+  lessonKey,
   planKey,
   readCachedJson,
   validatePlan
 } from '../../shared/learn.js';
+import { starterPlan } from '../../shared/starter-library.js';
+
+const libraryPlan = async (env, id) => starterPlan(id) || readCachedJson(env, planKey(id));
+
+async function writtenLessons(env, plan) {
+  if (starterPlan(plan.id)) return plan.concepts.map(concept => concept.id);
+  const stored = await Promise.all(plan.concepts.map(concept => env.WIKI_CACHE.get(lessonKey(plan.id, concept.id))));
+  return plan.concepts.filter((_, index) => stored[index]).map(concept => concept.id);
+}
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -27,8 +39,11 @@ export async function onRequestGet(context) {
   }
 
   const id = goalIdForName(name, level);
-  const cached = await readCachedJson(env, planKey(id));
-  if (cached) return learnResponse(cached);
+  const existing = await libraryPlan(env, id);
+  if (existing) {
+    return learnResponse(params.get('lessons') === '1'
+      ? { ...existing, written: await writtenLessons(env, existing) } : existing);
+  }
 
   const entitlement = await resolveEntitlement(env, request, 'learn');
   if (!entitlement.pro) return learnResponse(PRO_REQUIRED, 403);
@@ -39,7 +54,7 @@ export async function onRequestGet(context) {
   if (level > 1) {
     const earlier = [];
     for (let previous = 1; previous < level; previous++) {
-      const plan = await readCachedJson(env, planKey(goalIdForName(name, previous)));
+      const plan = await libraryPlan(env, goalIdForName(name, previous));
       if (!plan) return learnResponse({ error: 'Start with the first level.', code: 'level_missing' }, 409);
       earlier.push(...plan.concepts);
     }

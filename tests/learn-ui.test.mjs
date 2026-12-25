@@ -45,7 +45,8 @@ function createApp({ planResponse = [200, plan] } = {}) {
   const app = context.APP;
   app.profile = app._emptyProfile('dev:test');
   app.renderDeckStats = () => {};
-  return { app, element };
+  const setPlan = name => vm.runInContext(`currentPlan = '${name}'; currentPlanKnown = true;`, context);
+  return { app, element, store, setPlan };
 }
 
 /* Answer until the session ends; `answer(step, n)` returns whether to be right. */
@@ -79,7 +80,7 @@ test('a lesson teaches each skill, then recaps; answers count for the streak but
   await app.startGoal('photosynthesis');
   await app.continueLearnGoal('photosynthesis');
   assert.deepEqual(play(app).map(item => item[0]), ['teach', 'learn', 'teach', 'learn', 'recap', 'recap']);
-  assert.match(element('learn-session-content').innerHTML, /You learned Light as energy/);
+  assert.match(element('learn-session-content').innerHTML, /You learned: Light as energy/);
   assert.match(element('learn-session-content').innerHTML, /Learn Inside the chloroplast/);
   assert.equal(app.profile.streaks.current, 1);
   assert.equal(app._freeQuestionsUsed(), 4);
@@ -112,6 +113,7 @@ test('Pro is asked for only when a path must be written, and nothing is added', 
   const { app, element } = createApp({ planResponse: [403, { code: 'pro_required' }] });
   await app.startGoal('inflation');
   assert.match(element('learn-content').innerHTML, /writing it needs Pro/);
+  assert.doesNotMatch(element('learn-content').innerHTML, /Try again/, 'trying again cannot help');
   assert.equal(app._learning().goals.length, 0);
 });
 
@@ -131,4 +133,32 @@ test('software paths count drill topics the learner understands as known', async
     const goal = await app.startGoal('photosynthesis');
     assert.equal(app._learnStep(goal).conceptId, domain === 'other' ? 'caching' : 'chloroplast-structure', expected);
   }
+});
+
+test('without Pro, a path only leads to lessons that exist', async () => {
+  const { app, element, setPlan } = createApp({ planResponse: [200, { ...plan, written: ['light-energy'] }] });
+  setPlan('free');
+  const goal = await app.startGoal('photosynthesis');
+  await app._loadWrittenLessons(goal);
+  app.showLearnGoal('photosynthesis');
+  assert.match(element('learn-content').innerHTML, /1 of 4 lessons are written and free/);
+  assert.equal(app._learnStep(goal).conceptId, 'light-energy');
+  await app.continueLearnGoal('photosynthesis');
+  play(app);
+  assert.equal(app._learnStep(goal).type, 'locked');
+  assert.match(element('learn-session-content').innerHTML, /finished every lesson written so far/);
+  assert.doesNotMatch(app._nextUp().label, /chloroplast/, 'Continue moves on to something that opens');
+  setPlan('pro');
+  assert.equal(app._learnStep(goal).conceptId, 'chloroplast-structure');
+});
+
+test('a saved lesson from before answers were checked is loaded again', async () => {
+  const { app, store } = createApp();
+  const key = 'sdf_lesson_photosynthesis:light-energy';
+  const old = { concept: 'light-energy', questions: [], title: 'old copy' };
+  store.set(key, JSON.stringify(old));
+  assert.notEqual((await app._loadLesson('photosynthesis', 'light-energy')).title, 'old copy');
+  store.set(key, JSON.stringify({ ...old, checked: true }));
+  app._lessonRequests.clear();
+  assert.equal((await app._loadLesson('photosynthesis', 'light-energy')).title, 'old copy');
 });

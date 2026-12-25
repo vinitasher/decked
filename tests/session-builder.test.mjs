@@ -672,7 +672,7 @@ test('session review marks a confident wrong answer incorrect and excludes unans
   testContext.document.getElementById = id => id === 'session-summary' ? summary : getElement(id);
   testContext.SRS = { confidenceLabel: value => String(value) };
   app.showSessionReview();
-  assert.match(summary.innerHTML, /2<\/strong> cards answered/);
+  assert.match(summary.innerHTML, /1 of 2<\/strong> right/);
   assert.match(summary.innerHTML, /50%/);
   assert.match(summary.innerHTML, /is-incorrect/);
   assert.match(summary.innerHTML, /is-correct/);
