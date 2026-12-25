@@ -37,9 +37,10 @@ learning biology is sent to API design cards and asked to run sandboxes.
 
 ## Limits
 
-- Free learners can only open paths that someone with Pro has already written,
-  so subjects other than system design start empty for them.
+- Beyond the three ready-made paths, free learners can only open lessons that
+  someone with Pro has already written. Paths show which ones those are.
 
 ## Follow-ups
 
-- A starter library of paths across subjects, free for everyone.
+- More ready-made paths. Photosynthesis, Bayes' theorem and musical scales ship
+  with the app (`functions/shared/starters/`).

@@ -71,12 +71,14 @@ function _normalizeResult(value) {
   };
 }
 
+const OTHER_SUBJECTS = 'Other subjects';
+
 /* The subject a plan is filed under. Software plans always share Decked's
    built-in subject; plans written before subjects existed have none. */
 function planSubject(plan) {
   if (plan.domain === 'software-systems') return 'System design';
   const subject = typeof plan.subject === 'string' ? plan.subject.trim().slice(0, 40) : '';
-  return subject || 'Other subjects';
+  return subject || OTHER_SUBJECTS;
 }
 
 /* Goals by subject, in the order the learner last added to each. Spelling
@@ -323,12 +325,15 @@ function nextReviewTime(goal, state) {
 /* What to do next for a goal: firm up a concept in progress before opening a
    new one, warmed up by the reviews most at risk.
    { type: 'learn', conceptId, reviews } | { type: 'review', reviews }
-   | { type: 'wait', until } | { type: 'done' } */
-function nextStep(goal, state, isKnown, now = Date.now()) {
+   | { type: 'wait', until } | { type: 'locked', conceptId } | { type: 'done' }
+   `canOpen` says whether this learner can open a concept's lesson; 'locked'
+   means that only lessons they cannot open are left. */
+function nextStep(goal, state, isKnown, now = Date.now(), canOpen = () => true) {
   const classified = classifyGoal(goal, state, isKnown);
   const due = dueObjectives(state, [goal], now);
+  const ready = classified.filter(item => item.status === 'ready');
   const next = classified.find(item => item.status === 'learning')
-    || classified.find(item => item.status === 'ready');
+    || ready.find(item => canOpen(item.concept.id));
   if (next) {
     return {
       type: 'learn',
@@ -338,6 +343,7 @@ function nextStep(goal, state, isKnown, now = Date.now()) {
   }
   if (classified.every(item => ['mastered', 'known'].includes(item.status)) && !due.length) return { type: 'done' };
   if (due.length) return { type: 'review', reviews: due.slice(0, MASTERY.REVIEW_SESSION) };
+  if (ready.length) return { type: 'locked', conceptId: ready[0].concept.id };
   return { type: 'wait', until: nextReviewTime(goal, state) };
 }
 

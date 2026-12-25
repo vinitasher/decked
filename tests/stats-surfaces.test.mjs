@@ -275,3 +275,12 @@ test('study calendar tolerates legacy records without a snapshot or timestamp', 
 
   assert.doesNotThrow(() => app.renderStudyCalendar());
 });
+
+test('a topic nobody practiced is shown as new, not as half mastered', () => {
+  const app = freshApp();
+  app.profile.topicScores.caching = { raw: 0.64, cardsReviewed: 1, daysSpanned: [] };
+  const [practiced, untouched] = ['caching', 'consensus'].map(topic => app._topicRowsHtml([topic]));
+  assert.match(practiced, /64%/);
+  assert.match(untouched, /width:0%/);
+  assert.match(untouched, />New</);
+});

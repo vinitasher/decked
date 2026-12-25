@@ -23,7 +23,7 @@ p { margin-bottom: 12px; line-height: 1.5; }
 .btn-success { background: var(--success); color: #fff; }
 .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
 .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
-.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--toast-bg); color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: 600; font-size: 0.9rem; box-shadow: 0 4px 12px rgba(0,0,0,0.2); transition: opacity 0.3s; opacity: 0; pointer-events: none; z-index: 100; }
+.toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 32px); background: var(--toast-bg); color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: 600; font-size: 0.9rem; box-shadow: 0 4px 12px rgba(0,0,0,0.2); transition: opacity 0.3s; opacity: 0; pointer-events: none; z-index: 100; }
 .toast.show { opacity: 1; }
 
 .welcome-header { text-align: center; padding: 40px 0 24px; }
@@ -1072,7 +1072,7 @@ footer { padding-top: 34px; color: var(--muted); }
    under the status bar in the iOS/Android shells and in landscape Safari, so
    keep content inside the safe area. */
 body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
-.toast { bottom: calc(20px + env(safe-area-inset-bottom)); }
+.toast { top: calc(16px + env(safe-area-inset-top)); }
 .wiki-modal { padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); }
 /* Native shells: no browser chrome above the app, no text-selection callouts
    on tappable controls, and no rubber-band highlight on taps. */
@@ -1095,7 +1095,7 @@ html.native-app button, html.native-app .btn { -webkit-user-select: none; user-s
 .learn-subject h3 { margin: 0; color: var(--heading); font-size: 0.95rem; }
 .learn-subject .learn-goals { margin-top: 8px; padding: 0; }
 .learn-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; color: var(--muted-text); font-size: 0.84rem; }
-.learn-examples.hidden { display: none; }
+.learn-examples.hidden, .learn-examples button.hidden { display: none; }
 .learn-examples button { min-height: 36px; padding: 6px 12px; border: 1px solid var(--card-border); border-radius: 999px; background: var(--bg); color: var(--fg); font: inherit; cursor: pointer; }
 .learn-examples button:hover { border-color: var(--primary); }
 .learn-stat-row { display: grid; gap: 6px; margin: 12px 0; }
