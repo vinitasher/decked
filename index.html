@@ -64,16 +64,14 @@
       <p>Name a concept from any subject. You skip what you already know and learn the rest in order.</p>
       <form id="learn-form" class="learn-form" onsubmit="event.preventDefault();APP.submitLearnGoal()">
         <label for="learn-input" class="sr-only">Concept to learn</label>
-        <input id="learn-input" type="text" maxlength="80" autocomplete="off" placeholder="e.g. photosynthesis, Bayes' theorem, inflation">
+        <input id="learn-input" type="text" maxlength="80" autocomplete="off" placeholder="Any concept, in any subject">
         <button type="submit" class="btn btn-primary">Teach me</button>
       </form>
-      <div id="learn-examples" class="learn-examples" role="group" aria-label="Examples">
-        <span>For example:</span>
-        <button type="button" onclick="APP.suggestLearnGoal(this)">Photosynthesis</button>
-        <button type="button" onclick="APP.suggestLearnGoal(this)">Bayes’ theorem</button>
-        <button type="button" onclick="APP.suggestLearnGoal(this)">Inflation</button>
-        <button type="button" onclick="APP.suggestLearnGoal(this)">The French Revolution</button>
-        <button type="button" onclick="APP.suggestLearnGoal(this)">Musical scales</button>
+      <div id="learn-examples" class="learn-examples" role="group" aria-label="Paths that are ready to start">
+        <span>Free and ready to start:</span>
+        <button type="button" onclick="APP.startExample(this)">Photosynthesis</button>
+        <button type="button" onclick="APP.startExample(this)">Bayes’ theorem</button>
+        <button type="button" onclick="APP.startExample(this)">Musical scales</button>
       </div>
       <p class="learn-home-note">Paths already in the library are free. Writing a new one needs Pro. The concept name is sent to our AI provider, and the lessons are shared with other learners, so leave out personal details.</p>
       <button id="learn-review-btn" type="button" class="btn btn-success hidden" onclick="APP.startLearnReview()">🔁 Revise what you know</button>
@@ -365,7 +363,7 @@
     <div style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap;">
       <input id="search-input" placeholder="Search questions..." style="flex:1;padding:8px;border:2px solid var(--card-border);border-radius:8px;font-size:0.9rem;background:var(--card-bg);color:var(--fg);" oninput="APP.filterCards()">
       <select id="topic-filter" style="padding:8px;border:2px solid var(--card-border);border-radius:8px;background:var(--card-bg);color:var(--fg);font-size:0.85rem;" onchange="APP.filterCards()"><option value="">All topics</option><option value="caching">Caching</option><option value="queues">Queues</option><option value="databases">DB</option><option value="consensus">Consensus</option><option value="api-design">API</option><option value="loadbalancing">LB</option></select>
-      <input id="diff-filter" type="number" min="0" max="5" placeholder="Difficulty" style="width:80px;padding:8px;border:2px solid var(--card-border);border-radius:8px;background:var(--card-bg);color:var(--fg);font-size:0.85rem;" onchange="APP.filterCards()">
+      <input id="diff-filter" type="number" min="0" max="5" placeholder="Difficulty" style="width:110px;padding:8px;border:2px solid var(--card-border);border-radius:8px;background:var(--card-bg);color:var(--fg);font-size:0.85rem;" onchange="APP.filterCards()">
     </div>
     <div id="search-results" style="margin:12px 0;"></div>
     <button class="btn btn-outline" onclick="APP.showScreen('welcome')">Dashboard</button>
@@ -565,7 +563,7 @@
 <script>
 if ('serviceWorker' in navigator && !DeckedPlatform.isNative) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js');
+    navigator.serviceWorker.register('sw.js').catch(() => { /* works without offline support */ });
   });
 }
 </script>

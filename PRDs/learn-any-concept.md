@@ -65,8 +65,10 @@ Repeating a question early never lengthens its schedule.
 
 ## Limits
 
-- Content is AI-written. Structure is checked; facts are not. Every lesson step
-  has Report a mistake.
+- Content is AI-written. Structure is checked, and each question is solved again
+  without its answer key; questions with two different answers are dropped.
+  Facts in the lesson text are not checked. Every lesson step has Report a
+  mistake.
 - Questions are multiple choice, three per objective, so long-term reviews
   repeat questions with shuffled options.
 

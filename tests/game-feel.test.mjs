@@ -208,6 +208,6 @@ test('the session summary keeps the game results above the card review', () => {
   const html = element('session-summary').innerHTML;
   assert.match(html, /startBossFinale/, 'the boss finale button survives the review');
   assert.match(html, /game-grade/);
-  assert.match(html, /cards answered/);
-  assert.ok(html.indexOf('game-grade') < html.indexOf('cards answered'));
+  assert.match(html, /review-list/);
+  assert.ok(html.indexOf('game-grade') < html.indexOf('review-list'));
 });

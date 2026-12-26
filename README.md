@@ -16,12 +16,13 @@ Name something you want to understand. Decked breaks it into the ideas it depend
 ### What you get
 
 - Learning goals in any subject, grouped by subject, with progress for each.
+- Three complete paths that are ready to start and free: photosynthesis, Bayes' theorem and musical scales.
 - Spaced repetition across everything you have learned.
 - Your own cards: write a question on any topic and Decked schedules its reviews.
 - Quests, XP, streaks and achievements that count work in every subject.
 - **System design**, a ready-made subject: practice cards with architecture diagrams, a concept map, decision guides and experiments. It is free and needs nothing generated first. Try the [ten sample challenges](docs/marketing/challenges.md).
 
-Writing a new learning path or lesson needs Pro. Paths already in the shared library, the system design subject and your own cards are free, up to 100 questions per UTC day.
+Writing a new learning path or lesson needs Pro. The ready-made paths, lessons already in the shared library, the system design subject and your own cards are free, up to 100 questions per UTC day.
 
 Lessons and cards are written with AI and can contain mistakes. Report anything confusing from the lesson or card itself.
 
@@ -85,6 +86,15 @@ allowance:
   expiry). Library content is free; writing new content needs Pro. Automatic
   checks verify structure, prerequisite order and question coverage, not
   factual accuracy.
+- Every new lesson is solved a second time without its answer key, and
+  questions where the two answers differ are dropped. Lessons stored before
+  this check are checked when a learner next opens them, at most one attempt an
+  hour, which uses the AI provider even for a free learner.
+- The ready-made paths live in `functions/shared/starters/` and never call the
+  provider. Do not rename or reorder their concepts, objectives or questions
+  after release: progress refers to them.
+- Without Pro, a path shows which lessons are written, and Continue only offers
+  those.
 
 **Game loop** ([PRD](PRDs/gamified-learning-loop.md)):
 - The home screen leads with one **Continue** action that names what is next,

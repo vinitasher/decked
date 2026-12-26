@@ -401,6 +401,8 @@ async function renderQuotaBar() {
     currentPlan = data.plan || 'free';
     currentPlanKnown = true;
     renderAccountBar();
+    // Which lessons are open depends on the plan.
+    if (APP.profile && APP._currentRoute() === 'welcome') APP.renderLearnHome?.();
     bar.classList.remove('hidden');
     if (data.plan === 'pro') {
       bar.innerHTML = '<span class="quota-text">♾️ Unlimited cards, wiki &amp; generated experiments — Pro</span>';
@@ -2120,10 +2122,8 @@ const APP = {
     // one pass so the review cannot overwrite the boss finale button.
     const summaryHtml = `${bossHtml}${this._sessionGameSummaryHtml()}
       <p>Cards reviewed: <strong>${stats.answered}</strong></p>
-      <p>Lifetime correct: <strong>${this.profile.totalCorrect} / ${this.profile.totalAnswered}</strong> (${this.profile.totalAnswered ? Math.round(100 * this.profile.totalCorrect / this.profile.totalAnswered) : 0}%)</p>
       <p>Topics covered: <strong>${new Set(stats.attempts.map(attempt => attempt.card.topic)).size}</strong></p>
-      <p>Current streak: <strong>${this.profile.streaks.current} days</strong> (best: ${this.profile.streaks.best})</p>
-      <p>Average difficulty of session: <strong>${stats.answered ? (stats.attempts.reduce((sum, attempt) => sum + attempt.card.difficulty, 0) / stats.answered).toFixed(1) : '—'} / 5</strong> — ${stats.answered > 5 ? 'desirable difficulty in effect' : 'more data after a few sessions'}</p>
+      <p>Current streak: <strong>${this.profile.streaks.current} day${this.profile.streaks.current === 1 ? '' : 's'}</strong> (best: ${this.profile.streaks.best})</p>
     `;
     this.showSessionReview(summaryHtml);
     this._stopTimer();
@@ -2155,6 +2155,9 @@ const APP = {
       `;
     }
     this.showScreen('stats');
+    // The current week is at the right end and may be out of view.
+    const calendar = document.getElementById('study-calendar');
+    if (calendar) calendar.scrollLeft = calendar.scrollWidth;
     this.drawRadarChart();
   },
 
@@ -2182,7 +2185,8 @@ const APP = {
 
     const weekdays = document.createElement('div');
     weekdays.className = 'study-calendar-weekdays';
-    ['', 'Mon', '', 'Wed', '', 'Fri', ''].forEach(label => weekdays.appendChild(makeElement('', label)));
+    // The first row holds the month names, the second is Sunday.
+    ['', '', 'Mon', '', 'Wed', '', 'Fri', ''].forEach(label => weekdays.appendChild(makeElement('', label)));
     shell.appendChild(weekdays);
 
     const main = document.createElement('div');
@@ -2220,23 +2224,22 @@ const APP = {
     el.appendChild(shell);
   },
 
+  /* One bar per system design topic. Scheduling starts every topic at a neutral
+     50%, which must not be shown as if the learner had earned it. */
+  _topicRowsHtml(topics) {
+    return topics.map(topic => {
+      const practiced = Boolean(this.profile.topicScores[topic]);
+      const pct = practiced ? Math.round(this.getTopicScore(topic) * 100) : 0;
+      const mastered = this.isTopicMastered(topic);
+      return `<div class="topic-row"><span>${escHtml(formatPrerequisiteLabel(topic))}</span><div class="topic-bar"><div class="topic-fill${mastered ? ' mastered-fill' : ''}" style="width:${pct}%"></div></div><span class="topic-pct">${practiced ? `${pct}%${mastered ? ' ✓' : ''}` : 'New'}</span></div>`;
+    }).join('');
+  },
+
   renderMasteryChart() {
     const el = document.getElementById('mastery-chart');
     if (!el) return;
     const topics = [...this._studiedTopics()];
-    const topicLabels = {
-      caching: 'Caching', queues: 'Queues', databases: 'DB', consensus: 'Consensus',
-      'api-design': 'API', loadbalancing: 'LB', storage: 'Storage',
-      observability: 'Observe', security: 'Security', 'real-time': 'RT',
-      'rate-limiting': 'Rate Lim', dns: 'DNS', 'messaging': 'Msg'
-    };
-    el.innerHTML = topics.map(t => {
-      const score = this.getTopicScore(t);
-      const pct = Math.round(score * 100);
-      const mastered = this.isTopicMastered(t);
-      const label = topicLabels[t] || t;
-      return `<div class="topic-row"><span>${label}</span><div class="topic-bar"><div class="topic-fill${mastered ? ' mastered-fill' : ''}" style="width:${pct}%"></div></div><span class="topic-pct">${pct}%${mastered ? ' ✓' : ''}</span></div>`;
-    }).join('');
+    el.innerHTML = this._topicRowsHtml(topics);
 
     // topic coverage heatmap over the studied set (seed + reviewed cards)
     const heatEl = document.getElementById('coverage-heatmap');
@@ -2251,7 +2254,7 @@ const APP = {
       const colors = { low: '#ffcdd2', med: '#fff9c4', high: '#c8e6c9', mastered: '#a5d6a7' };
       const mastered = this.isTopicMastered(t);
       const color = mastered ? colors.mastered : colors[level];
-      const label = topicLabels[t] || t;
+      const label = formatPrerequisiteLabel(t);
       heatEl.innerHTML += `<div class="heatmap-cell" style="background:${color}" title="${label}: ${cardsInTopic} cards${mastered ? ' ✓mastered' : ''}">${label}</div>`;
     }
     heatEl.innerHTML += '<div class="heatmap-label">Topic coverage by studied card count & mastery</div></div>';
@@ -2392,7 +2395,8 @@ const APP = {
     for (const quest of completed) {
       if (quest.xp) this._sessionXp = (this._sessionXp || 0) + quest.xp;
       this._gameToast(`✅ Quest complete: ${quest.label} · +${quest.xp} XP${quest.lifeline ? ' · +1 🎯 Strike' : ''}`);
-      this._fx('banner', '✅ Quest complete', 'quest');
+      // In a lesson the banner would cover the heading; the toast is enough.
+      if (this._currentRoute() !== 'learn-session') this._fx('banner', '✅ Quest complete', 'quest');
       this._fx('confetti', { count: 30 });
       this._fx('haptic', [20, 30, 20]);
     }
@@ -2532,7 +2536,7 @@ const APP = {
       const step = this._learnStep(goal);
       if (step.type !== 'learn') continue;
       const concept = goal.concepts.find(item => item.id === step.conceptId);
-      return { label: `Learn ${concept.title} for ${this._learnTitle(goal)}`, run: () => this.continueLearnGoal(goal.id) };
+      return { label: `${this._learnTitle(goal)}: ${concept.title}`, run: () => this.continueLearnGoal(goal.id) };
     }
     if (cards) return reviseCards;
     if (this._learning && !this._practicesSystemDesign()) {
@@ -3271,18 +3275,7 @@ const APP = {
     const topics = [...this._studiedTopics()];
     const topicEl = document.getElementById('topic-breakdown');
     if (topicEl) {
-      topicEl.innerHTML = topics.map(t => {
-        const score = this.getTopicScore(t);
-        const pct = Math.round(score * 100);
-        const topicLabels = {
-          caching: 'Caching', queues: 'Queues & Async', databases: 'Databases',
-          consensus: 'Consensus', 'api-design': 'API Design', loadbalancing: 'Load Balancing',
-          storage: 'Storage', observability: 'Observability', security: 'Security',
-          'real-time': 'Real-Time'
-        };
-        const mastered = this.isTopicMastered(t) ? '★' : '';
-      return `<div class="topic-row"><span>${topicLabels[t] || t} ${mastered}</span><div class="topic-bar"><div class="topic-fill" style="width:${pct}%"></div></div><span class="topic-pct">${pct}%${mastered ? ' ✓' : ''}</span></div>`;
-      }).join('');
+      topicEl.innerHTML = this._topicRowsHtml(topics);
     }
   },
 
@@ -3413,17 +3406,22 @@ const APP = {
       </details>`).join('');
   },
 
+  /* Topics are stored as ids; the learner's own cards keep what they typed. */
+  _cardTopicLabel(card) {
+    return isPlainCard(card) ? card.topic : formatPrerequisiteLabel(card.topic);
+  },
+
   showSessionReview(leadHtml = '') {
     const el = document.getElementById('session-summary');
     const stats = this._sessionStats();
-    let html = `<p>Session complete — <strong>${stats.answered}</strong> cards answered, <strong>${stats.percent}%</strong> correct</p><div class="review-list">`;
+    let html = `<p><strong>${stats.correct} of ${stats.answered}</strong> right (${stats.percent}%). The right answers:</p><div class="review-list">`;
     for (let i = 0; i < stats.attempts.length; i++) {
       const { card, correct: wasCorrect, confidence } = stats.attempts[i];
       html += `<div class="review-item ${wasCorrect ? 'is-correct' : 'is-incorrect'}">
         <span class="review-index">${i+1}.</span>
         <div class="review-copy">
-          <strong>${escHtml(card.topic)}</strong>: ${escHtml(card.scenario.substring(0, 70))}…<br>
-          <span class="review-meta">→ ${escHtml(card.correct)} · ${SRS.confidenceLabel(confidence)}</span>
+          <strong>${escHtml(this._cardTopicLabel(card))}</strong>: ${escHtml(card.scenario.substring(0, 70))}${card.scenario.length > 70 ? '…' : ''}<br>
+          <span class="review-meta">→ ${escHtml(card.options?.find(option => option.id === card.correct)?.label || card.correct)} · ${SRS.confidenceLabel(confidence)}</span>
         </div>
       </div>`;
     }
@@ -4642,7 +4640,7 @@ const APP = {
     const cards = bm.map(id => snapshots[id] ? { ...snapshots[id], id }
       : this._resolveCardContent(id) || cached.find(card => card.id === id)).filter(Boolean);
     if (!cards.length) { el.textContent = 'Saved card content is unavailable in this browser.'; return; }
-    el.innerHTML = cards.map(c => `<div class="bookmark-item"><strong>${escHtml(c.topic)}</strong>: ${escHtml(c.scenario.substring(0, 60))}… <span class="item-meta">[${escHtml(c.correct)}]</span></div>`).join('');
+    el.innerHTML = cards.map(c => `<div class="bookmark-item"><strong>${escHtml(this._cardTopicLabel(c))}</strong>: ${escHtml(c.scenario)}</div>`).join('');
   },
 
   /* ——— Search / Filter ——— */
@@ -4657,7 +4655,7 @@ const APP = {
     if (topicFilter) results = results.filter(c => c.topic === topicFilter);
     document.getElementById('search-results').innerHTML = results.length === 0
       ? '<p style="color:var(--muted);font-size:0.85rem;">No matching cards.</p>'
-      : results.slice(0, 20).map(c => `<div class="search-item"><strong>${escHtml(c.topic)}</strong> <span class="difficulty-mark">★${c.difficulty}</span>: ${escHtml(c.scenario.substring(0, 80))}… <span class="item-meta">[${escHtml(c.correct)}]</span></div>`).join('');
+      : results.slice(0, 20).map(c => `<div class="search-item"><strong>${escHtml(this._cardTopicLabel(c))}</strong> <span class="difficulty-mark">★${c.difficulty}</span>: ${escHtml(c.scenario)}</div>`).join('');
   },
 
   /* ——— Session Resume ——— */

@@ -76,7 +76,7 @@ test('Continue asks a new learner what to learn, then follows their goal', async
   app.play();
   assert.equal(element('learn-input').focused, true);
   await app.startGoal('photosynthesis');
-  assert.equal(app._nextUp().label, 'Learn Light as energy for Photosynthesis');
+  assert.equal(app._nextUp().label, 'Photosynthesis: Light as energy');
   await app.play();
   assert.equal(app._learnSession.conceptId, 'light-energy');
 });
@@ -91,7 +91,7 @@ test('Continue puts revision first, and a card backlog cannot hold a goal back',
   app._dueReviewCount = () => 40;
   assert.equal(app._nextUp().label, 'Revise 40 practice cards');
   app.profile.topicScores.caching.daysSpanned.push(new Date().toISOString().slice(0, 10));
-  assert.match(app._nextUp().label, /^Learn Inside the chloroplast/);
+  assert.match(app._nextUp().label, /: Inside the chloroplast$/);
 });
 
 test('system design practice stays the next step for a learner without goals', () => {
