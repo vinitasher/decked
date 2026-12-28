@@ -22,7 +22,13 @@ export default {
         [0, 'What is the frequency two octaves above 110 Hz?', '440 Hz', ['220 Hz', '330 Hz', '112 Hz'], 'Double twice: 110 to 220, then 220 to 440. Tripling to 330 Hz is not a whole number of octaves.'],
         [1, 'How many semitones is it from D up to F?', '3', ['2', '4', '5'], 'D♯, E, F: three steps. Counting two assumes that every letter is a whole tone apart and skips a step.'],
         [1, 'Which pair of notes is exactly one semitone apart?', 'B and C', ['C and D', 'F and G', 'A and B'], 'No key lies between B and C. The other pairs have a black key between them, so they are whole tones.'],
-        [1, 'Which note is seven semitones above C?', 'G', ['F', 'F♯', 'A'], 'C♯, D, D♯, E, F, F♯, G is seven steps. F♯ is only six.']
+        [1, 'Which note is seven semitones above C?', 'G', ['F', 'F♯', 'A'], 'C♯, D, D♯, E, F, F♯, G is seven steps. F♯ is only six.'],
+        [0, 'Which frequency belongs to a note one octave below 500 Hz?', '250 Hz', ['488 Hz', '400 Hz', '1,000 Hz'], 'One octave down halves the frequency. 1,000 Hz is an octave up.'],
+        [0, 'One note vibrates at 200 Hz and another at 800 Hz. How far apart are they?', 'Two octaves', ['Four octaves', 'One octave', 'Six hundred semitones'], '200 doubles to 400 and again to 800. Four times the frequency is two doublings.'],
+        [0, 'A singer sings the same tune one octave higher than another. Why do they still seem to sing the same notes?', 'Each note has twice the frequency and keeps its letter name', ['Each note has the same frequency', 'Each note is twelve hertz higher', 'They sing at the same loudness'], 'Notes an octave apart sound alike because of the 2 to 1 ratio. The added number of hertz differs from note to note.'],
+        [1, 'How many semitones are there from A up to the next C?', '3', ['2', '4', '5'], 'A♯, B, C: three steps. There is no key between B and C.'],
+        [1, 'Start on F and go up four semitones. Where do you land?', 'A', ['G♯', 'A♯', 'B'], 'F♯, G, G♯, A: four steps. A♯ is one step too far.'],
+        [1, 'Which distance is the largest?', 'D to A', ['C to F', 'E to A', 'B to E'], 'D to A is seven semitones. The other three are five each.']
       ]
     },
     {
@@ -42,7 +48,13 @@ export default {
         [0, 'How many semitones does the major pattern cover from the first note to its octave?', '12', ['7', '8', '14'], 'Five whole steps and two half steps: 5 × 2 + 2 × 1 = 12. Seven is the number of different notes.'],
         [1, 'Which note does G major need that C major does not?', 'F♯', ['B♭', 'C♯', 'G♯'], 'The seventh note must lie a half step below G, and that is F♯.'],
         [1, 'You build F major: F, G, A, and then what?', 'B♭', ['B', 'A♯, written as such', 'C'], 'The third step is a half step, so the note is one semitone above A. It is called B♭ because the letter A is already used.'],
-        [1, 'Which is the D major scale?', 'D, E, F♯, G, A, B, C♯, D', ['D, E, F, G, A, B, C, D', 'D, E, F, G, A, B♭, C, D', 'D, E, F♯, G, A, B, C, D'], 'Following the pattern from D raises both F and C. Leaving C natural puts a whole step at the end instead of a half step.']
+        [1, 'Which is the D major scale?', 'D, E, F♯, G, A, B, C♯, D', ['D, E, F, G, A, B, C, D', 'D, E, F, G, A, B♭, C, D', 'D, E, F♯, G, A, B, C, D'], 'Following the pattern from D raises both F and C. Leaving C natural puts a whole step at the end instead of a half step.'],
+        [0, 'How many different notes does a major scale have before the first one returns?', '7', ['8', '12', '5'], 'The eighth note is the first one again, an octave higher. Twelve is the number of semitones in an octave.'],
+        [0, 'A scale starts whole, whole, whole, half. Why is it not a major scale?', 'The first half step should come after two whole steps', ['A major scale has no half steps', 'A major scale starts with a half step', 'A major scale must start on C'], 'The major pattern begins whole, whole, half. Here the half step comes one step too late.'],
+        [0, 'How many half steps does the major pattern contain?', '2', ['1', '5', '7'], 'There are two half steps and five whole steps.'],
+        [1, 'What is the third note of A major?', 'C♯', ['C', 'D', 'B♯'], 'A whole step leads to B, and another whole step to C♯. C is only a half step above B.'],
+        [1, 'B♭ major starts B♭, C, D. What is the fourth note?', 'E♭', ['E', 'F', 'D♯, written as such'], 'The third step is a half step, so it is one semitone above D. It is written E♭ because the letter D is already used.'],
+        [1, 'What is the seventh note of E major?', 'D♯', ['D', 'E♭, written as such', 'C♯'], 'The seventh note lies a half step below the tonic. It is written D♯, because the letter E belongs to the tonic.']
       ]
     },
     {
@@ -62,7 +74,13 @@ export default {
         [0, 'How does the harmonic minor differ from the natural minor?', 'Its 7th note is a semitone higher', ['Its 3rd note is a semitone higher', 'It has eight different notes', 'Its 6th note is a semitone lower'], 'The raised 7th lies a half step below the tonic and pulls toward it. Raising the 3rd would remove the minor sound.'],
         [1, 'What is the relative minor of C major?', 'A minor', ['C minor', 'E minor', 'F minor'], 'A is the 6th note of C major, and both scales use only white keys. C minor shares the tonic but not the notes.'],
         [1, 'G major and E natural minor contain the same notes. What makes a melody sound like E minor?', 'It treats E as home and comes to rest there', ['It leaves out the F♯', 'It must be played more slowly', 'It must start on G'], 'The home note decides. Both scales contain F♯.'],
-        [1, 'D major has the notes D, E, F♯, G, A, B, C♯. What is its relative minor?', 'B minor', ['D minor', 'A minor', 'F♯ minor'], 'The 6th note of D major is B, three semitones below D.']
+        [1, 'D major has the notes D, E, F♯, G, A, B, C♯. What is its relative minor?', 'B minor', ['D minor', 'A minor', 'F♯ minor'], 'The 6th note of D major is B, three semitones below D.'],
+        [0, 'What is the step pattern of the natural minor scale?', 'Whole, half, whole, whole, half, whole, whole', ['Whole, whole, half, whole, whole, whole, half', 'Half, whole, whole, half, whole, whole, whole', 'Whole, half, whole, whole, whole, whole, half'], 'The half steps come after the second and fifth notes. The pattern that starts whole, whole, half is the major scale.'],
+        [0, 'What is the third note of G natural minor?', 'B♭', ['B', 'A', 'C'], 'A whole step from G leads to A, and a half step to B♭. B is the third note of G major.'],
+        [0, 'A harmonic minor contains A, B, C, D, E, F and one more note. Which?', 'G♯', ['G', 'F♯', 'A♯'], 'The harmonic minor raises the 7th note, so G becomes G♯. With G it is the natural minor.'],
+        [1, 'What is the relative minor of F major, with the notes F, G, A, B♭, C, D, E?', 'D minor', ['F minor', 'A minor', 'C minor'], 'The 6th note of F major is D, three semitones below F.'],
+        [1, 'E minor is the relative minor of which major scale?', 'G major', ['E major', 'C major', 'D major'], 'The relative major lies three semitones above: F, F♯, G. E major shares the tonic but not the notes.'],
+        [1, 'How does C minor differ from A minor in its relation to C major?', 'C minor shares its tonic, and A minor shares its notes', ['C minor shares its notes, and A minor shares its tonic', 'Both share its notes', 'Neither has anything in common with it'], 'C minor is the parallel minor, and A minor is the relative minor.']
       ]
     },
     {
@@ -82,7 +100,13 @@ export default {
         [0, 'What tells you most about the key of a piece?', 'Which note feels like home', ['How fast it is played', 'Which note is played loudest', 'How many instruments play'], 'A key is centered on a tonic. Two keys can share all their notes and differ only in that center.'],
         [1, 'The melody E, F, G is moved up two semitones. What are the new notes?', 'F♯, G, A', ['F, G, A', 'G, A, B', 'F♯, G♯, A'], 'Each note goes up two semitones: E to F♯, F to G, G to A. F, G, A moves each note to the next letter and changes the distances.'],
         [1, 'Why does a transposed melody still sound like the same tune?', 'The distances between its notes are unchanged', ['The frequencies of its notes are unchanged', 'It uses the same letter names', 'It stays in the same key'], 'All pitches change, and usually the key and letter names do too. Only the pattern of distances is kept.'],
-        [1, 'A song in C major is too low for a singer, who wants it three semitones higher. What is the new key?', 'E♭ major', ['D major', 'E major', 'F major'], 'Three semitones above C: C♯, D, E♭. D is two above C, and E is four.']
+        [1, 'A song in C major is too low for a singer, who wants it three semitones higher. What is the new key?', 'E♭ major', ['D major', 'E major', 'F major'], 'Three semitones above C: C♯, D, E♭. D is two above C, and E is four.'],
+        [0, 'Two songs use exactly the same seven notes, but one rests on C and the other on A. What can you say?', 'They are most likely in different keys, C major and A minor', ['They are in the same key, because the notes are the same', 'Neither has a key', 'Both are in C major, because C comes first in the alphabet of the scale'], 'The home note separates relative keys. The set of notes alone does not decide.'],
+        [0, 'Which five notes make up G major pentatonic?', 'G, A, B, D, E', ['G, B, C, D, F♯', 'G, A, C, D, E', 'G, A, B, C, D'], 'Keep the 1st, 2nd, 3rd, 5th and 6th notes of G major. C and F♯, the 4th and 7th, are left out.'],
+        [0, 'Why does the major pentatonic scale have no two neighboring notes a semitone apart?', 'It leaves out the 4th and 7th notes, where both half steps lie', ['It has only whole steps between its notes', 'It uses only black keys', 'It has more notes than the major scale'], 'Without those two notes the half steps are gone. The gaps that remain are whole steps and steps of three semitones.'],
+        [1, 'A tune starts G, A, B, G. You move it up five semitones. What are the new notes?', 'C, D, E, C', ['B, C, D, B', 'C, D, E♭, C', 'D, E, F♯, D'], 'Five semitones above G is C, above A is D, and above B is E.'],
+        [1, 'A tune starts C, E, G. A friend plays it as D, F, A and calls it transposed. Why does it sound different?', 'C to E is four semitones, but D to F is only three', ['Every note moved by the same number of semitones', 'Transposed tunes always sound different', 'D, F, A is one octave higher'], 'Moving each note to the next letter changes the distances. Two semitones higher it would be D, F♯, A.'],
+        [1, 'A song in A major is two semitones too high for a singer. Which key should the band use?', 'G major', ['B major', 'F♯ major', 'A♭ major'], 'Two semitones below A is G. B is two semitones above, which makes it worse.']
       ]
     }
   ]

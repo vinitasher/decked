@@ -20,6 +20,9 @@ export const MAX_LEVEL = 3;
 export const MIN_CONCEPTS = 3;
 export const MAX_CONCEPTS = 18;
 export const MAX_OBJECTIVES = 6;
+/* Questions per objective. The app remembers the last 8 it asked, so a revision
+   can always pick the one seen longest ago. */
+export const MAX_QUESTIONS = 7;
 export const STAGES = ['foundation', 'core', 'advanced', 'target'];
 export const CONCEPT_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /* A goal id is a name slug in any script, plus "~2" or "~3" for deeper levels. */
@@ -89,11 +92,15 @@ export function lessonKey(goalId, conceptId) {
   return `${LEARN_PREFIX}lesson:${goalId}:${conceptId}`;
 }
 
-/* Marks a stored lesson whose answers were recently sent for checking. */
+/* How long a failed check or extension of a stored lesson is not tried again. */
 export const CHECK_RETRY_SECONDS = 3600;
 
 export function lessonCheckKey(goalId, conceptId) {
   return `${LEARN_PREFIX}check:${goalId}:${conceptId}`;
+}
+
+export function lessonExtendKey(goalId, conceptId) {
+  return `${LEARN_PREFIX}extend:${goalId}:${conceptId}`;
 }
 
 /* ——— Validation ——— */
@@ -176,6 +183,35 @@ export function validatePlan(raw, { id, name, level = 1 }) {
   };
 }
 
+/* The questions that can be asked as they are, with ids that continue after the
+   ones in `existing`: a learner's record names the questions they were asked. */
+function usableQuestions(raw, objectiveCount, existing = []) {
+  const questions = [];
+  const prompts = new Set(existing.map(question => question.prompt));
+  const count = new Array(objectiveCount).fill(0);
+  const nextId = count.map((_, objective) => Math.max(-1, ...existing
+    .filter(question => question.objective === objective).map(question => Number(question.id.split('-')[1]))) + 1);
+  existing.forEach(question => { count[question.objective]++; });
+  for (const item of Array.isArray(raw) ? raw : []) {
+    const prompt = cleanText(item?.prompt, 600);
+    const explanation = cleanText(item?.explanation, 1000);
+    const options = (Array.isArray(item?.options) ? item.options : []).map(option => cleanText(option, 300));
+    const usable = Number.isInteger(item?.objective) && item.objective >= 0 && item.objective < objectiveCount
+      && prompt.length >= 10 && explanation.length >= 20 && !prompts.has(prompt)
+      && options.length === 4 && options.every(Boolean)
+      && new Set(options.map(option => option.toLowerCase())).size === 4
+      && Number.isInteger(item.correct) && item.correct >= 0 && item.correct < 4;
+    if (!usable || count[item.objective] >= MAX_QUESTIONS) continue;
+    prompts.add(prompt);
+    count[item.objective]++;
+    questions.push({
+      id: `${item.objective}-${nextId[item.objective]++}`,
+      objective: item.objective, prompt, options, correct: item.correct, explanation
+    });
+  }
+  return questions;
+}
+
 /* Every objective must be taught by one section and tested by at least two
    different questions, so passing twice never means repeating one answer. */
 export function validateLesson(raw, concept) {
@@ -192,26 +228,8 @@ export function validateLesson(raw, concept) {
       example: requireText(section.example, 'section example', 20, 1500)
     });
   }
-  const questions = [];
-  const prompts = new Set();
-  const perObjective = new Array(objectiveCount).fill(0);
-  for (const item of Array.isArray(raw.questions) ? raw.questions : []) {
-    const prompt = cleanText(item?.prompt, 600);
-    const explanation = cleanText(item?.explanation, 1000);
-    const options = (Array.isArray(item?.options) ? item.options : []).map(option => cleanText(option, 300));
-    const usable = Number.isInteger(item?.objective) && item.objective >= 0 && item.objective < objectiveCount
-      && prompt.length >= 10 && explanation.length >= 20 && !prompts.has(prompt)
-      && options.length === 4 && options.every(Boolean)
-      && new Set(options.map(option => option.toLowerCase())).size === 4
-      && Number.isInteger(item.correct) && item.correct >= 0 && item.correct < 4;
-    if (!usable || perObjective[item.objective] >= 4) continue;
-    prompts.add(prompt);
-    questions.push({
-      id: `${item.objective}-${perObjective[item.objective]++}`,
-      objective: item.objective, prompt, options, correct: item.correct, explanation
-    });
-  }
-  const untested = perObjective.findIndex(count => count < 2);
+  const questions = usableQuestions(raw.questions, objectiveCount);
+  const untested = sections.findIndex(({ objective }) => questions.filter(question => question.objective === objective).length < 2);
   if (untested !== -1) throw new Error(`Too few usable questions for objective ${untested}`);
   return {
     concept: concept.id,
@@ -308,6 +326,34 @@ Rules:
 ${JSON_ONLY}`;
 }
 
+/* More questions for a lesson whose skills are now being revised. */
+export function buildMoreQuestionsPrompt(plan, concept, lesson) {
+  const material = lesson.sections.map(section => `Objective ${section.objective}: ${concept.objectives[section.objective]}\n${section.body}`).join('\n\n');
+  return `You are writing revision questions for one step of a course on "${plan.title}". The learner studied it days ago and has already answered the questions below.
+
+This step: "${concept.title}"
+${material}
+
+Questions they have seen:
+${lesson.questions.map(question => `- (${question.objective}) ${question.prompt}`).join('\n')}
+
+Return a JSON object with exactly one key:
+- questions: exactly 3 objects per objective, each with:
+  - objective: the objective's number
+  - prompt: a self-contained question that tests the same skill in a new situation, with other values, names or cases than the questions above. Do not reword one of them.
+  - options: 4 different answers of similar length and detail. Wrong options are mistakes a real learner makes. Never use "all of the above" or "none of the above".
+  - explanation: work the answer out first, then say in 1-3 sentences why it is right and what the tempting wrong option gets wrong. Refer to options by their content, never by letter or number, because they are shuffled.
+  - correct: the 0-based index of the only option that matches the explanation. Vary it.
+
+Rules:
+- Do every calculation again before you choose the correct option, and make sure that exactly one option is right.
+- Ask nothing that this step does not teach.
+- Plain text only: no markdown and no LaTeX.
+- Write in the language of the step's title.
+
+${JSON_ONLY}`;
+}
+
 /* The questions without their answer key, to be solved from scratch. */
 export function buildAnswerCheckPrompt(lesson) {
   const material = lesson.sections.map(section => `${section.heading}\n${section.body}`).join('\n\n');
@@ -367,11 +413,10 @@ export async function generateValidJson(env, prompt, validate, deadline = Date.n
   return { error };
 }
 
-/* Have the questions solved without the answer key, and drop each one where the
-   two disagree: a learner must never be told that a right answer is wrong.
-   Returns null when the check could not run. Throws when it leaves an objective
-   without enough questions. */
-export async function checkAnswers(env, lesson, deadline) {
+/* Have the questions solved without the answer key, and keep those where the two
+   agree: a learner must never be told that a right answer is wrong. Returns null
+   when the check could not run. */
+async function confirmedQuestions(env, lesson, deadline) {
   const { value: answers } = await generateValidJson(env, buildAnswerCheckPrompt(lesson), raw => {
     const byId = new Map((Array.isArray(raw.answers) ? raw.answers : []).map(item => [item?.id, item?.answer]));
     if (lesson.questions.some(question => !Number.isInteger(byId.get(question.id)))) {
@@ -379,8 +424,14 @@ export async function checkAnswers(env, lesson, deadline) {
     }
     return byId;
   }, deadline);
-  if (!answers) return null;
-  const questions = lesson.questions.filter(question => answers.get(question.id) === question.correct);
+  return answers ? lesson.questions.filter(question => answers.get(question.id) === question.correct) : null;
+}
+
+/* A lesson with only confirmed questions, or null when the check could not run.
+   Throws when it leaves an objective without enough questions. */
+export async function checkAnswers(env, lesson, deadline) {
+  const questions = await confirmedQuestions(env, lesson, deadline);
+  if (!questions) return null;
   for (const { objective } of lesson.sections) {
     if (questions.filter(question => question.objective === objective).length < 2) {
       throw new Error(`Too few questions with a confirmed answer for objective ${objective}`);
@@ -396,6 +447,20 @@ export async function writeLesson(env, plan, concept, deadline = Date.now() + TO
     const lesson = validateLesson(raw, concept);
     return await checkAnswers(env, lesson, deadline) || lesson;
   }, deadline);
+}
+
+/* Add new questions to a checked lesson. Unlike a new lesson, they are only
+   used once their answers are confirmed. Returns null when that failed. */
+export async function extendLesson(env, plan, concept, lesson) {
+  const deadline = Date.now() + TOTAL_BUDGET_MS;
+  const { value } = await generateValidJson(env, buildMoreQuestionsPrompt(plan, concept, lesson), async raw => {
+    const written = usableQuestions(raw.questions, concept.objectives.length, lesson.questions);
+    if (written.length < concept.objectives.length) throw new Error('Too few usable new questions');
+    const questions = await confirmedQuestions(env, { ...lesson, questions: written }, deadline);
+    if (questions && questions.length < concept.objectives.length) throw new Error('Too few new questions with a confirmed answer');
+    return questions || [];
+  }, deadline);
+  return value?.length ? { ...lesson, questions: [...lesson.questions, ...value], extended: true } : null;
 }
 
 /* Check a stored lesson from before answers were checked. Returns the lesson to
