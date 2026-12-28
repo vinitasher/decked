@@ -185,7 +185,7 @@ export function validatePlan(raw, { id, name, level = 1 }) {
 
 /* The questions that can be asked as they are, with ids that continue after the
    ones in `existing`: a learner's record names the questions they were asked. */
-function usableQuestions(raw, objectiveCount, existing = []) {
+export function usableQuestions(raw, objectiveCount, existing = []) {
   const questions = [];
   const prompts = new Set(existing.map(question => question.prompt));
   const count = new Array(objectiveCount).fill(0);
@@ -413,17 +413,22 @@ export async function generateValidJson(env, prompt, validate, deadline = Date.n
   return { error };
 }
 
-/* Have the questions solved without the answer key, and keep those where the two
-   agree: a learner must never be told that a right answer is wrong. Returns null
-   when the check could not run. */
-async function confirmedQuestions(env, lesson, deadline) {
-  const { value: answers } = await generateValidJson(env, buildAnswerCheckPrompt(lesson), raw => {
+/* Have the questions solved without the answer key. Returns { value }, a map
+   from question id to the option chosen (-1 for none), or { error }. */
+export async function solveQuestions(env, lesson, deadline) {
+  return generateValidJson(env, buildAnswerCheckPrompt(lesson), raw => {
     const byId = new Map((Array.isArray(raw.answers) ? raw.answers : []).map(item => [item?.id, item?.answer]));
     if (lesson.questions.some(question => !Number.isInteger(byId.get(question.id)))) {
       throw new Error('Missing field: answers');
     }
     return byId;
   }, deadline);
+}
+
+/* The questions whose answer key survives solving: a learner must never be told
+   that a right answer is wrong. Null when the check could not run. */
+export async function confirmedQuestions(env, lesson, deadline) {
+  const { value: answers } = await solveQuestions(env, lesson, deadline);
   return answers ? lesson.questions.filter(question => answers.get(question.id) === question.correct) : null;
 }
 

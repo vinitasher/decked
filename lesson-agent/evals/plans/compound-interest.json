@@ -1,0 +1,62 @@
+{
+  "id": "compound-interest",
+  "name": "Compound interest",
+  "level": 1,
+  "title": "Compound interest",
+  "summary": "Compound interest is interest earned on earlier interest. You will be able to compare savings and loans by what they really cost or earn.",
+  "domain": "other",
+  "subject": "Mathematics",
+  "concepts": [
+    {
+      "id": "percentage-change",
+      "title": "Percentage change as a factor",
+      "summary": "How to write a rise or a fall as one multiplication.",
+      "stage": "foundation",
+      "prerequisites": [],
+      "objectives": [
+        "Convert a percentage rise or fall into a growth factor",
+        "Calculate the result of several percentage changes in a row"
+      ]
+    },
+    {
+      "id": "simple-and-compound-interest",
+      "title": "Simple and compound interest",
+      "summary": "The difference between interest on the first amount and interest on everything so far.",
+      "stage": "core",
+      "prerequisites": [
+        "percentage-change"
+      ],
+      "objectives": [
+        "Calculate a balance after several years of simple interest",
+        "Calculate a balance after several years of compound interest"
+      ]
+    },
+    {
+      "id": "compounding-frequency",
+      "title": "How often interest is added",
+      "summary": "Why the same yearly rate can give different results.",
+      "stage": "core",
+      "prerequisites": [
+        "simple-and-compound-interest"
+      ],
+      "objectives": [
+        "Calculate the effective yearly rate of interest that is added several times a year",
+        "Explain why adding interest more often has a limited effect"
+      ]
+    },
+    {
+      "id": "doubling-time-and-debt",
+      "title": "Doubling time and debt",
+      "summary": "How compound growth works for a saver and against a borrower.",
+      "stage": "target",
+      "prerequisites": [
+        "compounding-frequency"
+      ],
+      "objectives": [
+        "Estimate a doubling time with the rule of 72",
+        "Compare two loans by their effective yearly rate",
+        "Predict what happens to a debt when payments are smaller than the interest"
+      ]
+    }
+  ]
+}

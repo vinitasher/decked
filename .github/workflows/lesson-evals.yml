@@ -1,0 +1,88 @@
+name: Lesson evals
+
+# Every pull request that touches lessons: checks that need no key and cost
+# nothing. Adding the label "live-evals" also runs the real models, which costs
+# money. See lesson-agent/README.md.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - 'lesson-agent/**'
+      - 'functions/shared/learn.js'
+      - 'functions/shared/model-routing.js'
+      - 'functions/shared/starter-library.js'
+      - 'functions/shared/starters/**'
+      - 'scripts/lesson-tools.mjs'
+      - 'scripts/publish-lessons.mjs'
+      - '.github/workflows/lesson-evals.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Checks without AI calls
+    if: github.event.action != 'labeled'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lesson-agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+      - name: Allow git to fetch Tern
+        env:
+          TERN_REPO_TOKEN: ${{ secrets.TERN_REPO_TOKEN }}
+        run: ./allow-tern.sh
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q
+      - run: uv run decked-lessons build-cases --check
+      - run: uv run tern-eval --config evals/evals.yaml check
+      - run: node --no-warnings ../scripts/publish-lessons.mjs
+      - name: Score the saved outputs of the last live run
+        run: evals/replay.sh
+
+  live:
+    name: Live run
+    if: github.event.action == 'labeled' && github.event.label.name == 'live-evals'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    concurrency:
+      group: lesson-live-evals
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: lesson-agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+      - name: Allow git to fetch Tern
+        env:
+          TERN_REPO_TOKEN: ${{ secrets.TERN_REPO_TOKEN }}
+        run: ./allow-tern.sh
+      - run: uv sync --locked
+      - name: Run the evals with real models
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+        run: evals/live.sh
+      - name: Keep the outputs, to be committed under lesson-agent/evals
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-evals
+          path: |
+            lesson-agent/evals/saved
+            lesson-agent/evals/spend.jsonl

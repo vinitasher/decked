@@ -1,0 +1,62 @@
+{
+  "id": "inflation",
+  "name": "Inflation",
+  "level": 1,
+  "title": "Inflation",
+  "summary": "Inflation is a rise in the general level of prices. You will be able to measure it with a price index and explain who wins and who loses from it.",
+  "domain": "other",
+  "subject": "Economics",
+  "concepts": [
+    {
+      "id": "index-numbers",
+      "title": "Index numbers and price baskets",
+      "summary": "How the prices of many goods become one number that can be compared over time.",
+      "stage": "foundation",
+      "prerequisites": [],
+      "objectives": [
+        "Calculate a price index from the cost of a basket in two years",
+        "Explain why a price index uses a fixed basket of goods"
+      ]
+    },
+    {
+      "id": "inflation-rate",
+      "title": "Measuring the inflation rate",
+      "summary": "How the inflation rate follows from a price index.",
+      "stage": "core",
+      "prerequisites": [
+        "index-numbers"
+      ],
+      "objectives": [
+        "Calculate an inflation rate from two index values",
+        "Distinguish a fall in inflation from a fall in prices"
+      ]
+    },
+    {
+      "id": "real-and-nominal-values",
+      "title": "Real and nominal values",
+      "summary": "How to remove the effect of rising prices from wages, savings and loans.",
+      "stage": "core",
+      "prerequisites": [
+        "inflation-rate"
+      ],
+      "objectives": [
+        "Convert a nominal amount into the prices of another year",
+        "Calculate an approximate real interest rate",
+        "Predict who gains when inflation is higher than expected"
+      ]
+    },
+    {
+      "id": "causes-of-inflation",
+      "title": "Why inflation happens",
+      "summary": "The main causes of inflation and how central banks respond to them.",
+      "stage": "target",
+      "prerequisites": [
+        "real-and-nominal-values"
+      ],
+      "objectives": [
+        "Distinguish demand-pull from cost-push inflation",
+        "Explain how raising interest rates can lower inflation"
+      ]
+    }
+  ]
+}

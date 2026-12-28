@@ -1,0 +1,57 @@
+# Decked's lesson evals. Run by .github/workflows/lesson-evals.yml; see ../README.md.
+version: 1
+target:
+  kind: tern
+  factory: decked_lessons.targets:make_target
+plugins:
+  evaluators: [decked_lessons.scores:EVALUATORS]
+  judges: [decked_lessons.scores:TEACHING]
+judges:
+  model: opencode:kimi-k3
+  provider: decked_lessons.models:make_judge
+  dir: judges
+  max_tokens: null          # the dollar cap below covers judges too
+  max_output_tokens: 4000
+  timeout: 180
+cost:
+  # US dollars per million tokens. DeepSeek is listed at its weekday peak price, twice the usual one.
+  prices:
+    "opencode:gpt-5.6-luna": {input: 0.20, output: 1.20}
+    "opencode:deepseek-v4.1-flash": {input: 0.30, output: 1.20}
+    "opencode:kimi-k3": {input: 3.00, output: 15.00}
+  max_usd: 4.0              # for one dataset run
+suites:
+  answers:
+    evaluators: [altered_key_caught, real_mistake_caught, good_question_kept, check_ran]
+  lessons:
+    evaluators: [lesson_written, first_try, keys_confirmed, questions_kept]
+  lessons-judged:
+    extends: lessons
+    judges: [teaching]
+datasets:
+  # The same questions through three ways of checking them. Only the one the agent uses has to pass.
+  answers-decked:
+    path: answers-decked.jsonl
+    suite: answers
+    case_timeout: 300
+  answers-second-model:
+    path: answers-second-model.jsonl
+    suite: answers
+    case_timeout: 600
+  answers-second-model-calculator:
+    path: answers-second-model-calculator.jsonl
+    suite: answers
+    case_timeout: 600
+    thresholds: {altered_key_caught: 0.90, good_question_kept: 0.95, check_ran: 1.0}
+  # The same 24 concepts written by Decked's live code and by the lesson agent.
+  lessons-decked:
+    path: lessons-decked.jsonl
+    suite: lessons
+    case_timeout: 1500
+  lessons-agent:
+    path: lessons-agent.jsonl
+    suite: lessons
+    case_timeout: 1500
+    thresholds: {lesson_written: 0.95, keys_confirmed: 1.0}
+    baseline: saved/lessons-agent.report.json
+    max_drop: {first_try: 0.10}

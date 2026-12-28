@@ -1,0 +1,61 @@
+{
+  "id": "acids-and-bases",
+  "name": "Acids and bases",
+  "level": 1,
+  "title": "Acids and bases",
+  "summary": "Acids and bases exchange hydrogen ions in water. You will be able to use the pH scale and predict what happens when an acid meets a base.",
+  "domain": "other",
+  "subject": "Chemistry",
+  "concepts": [
+    {
+      "id": "hydrogen-ions-in-water",
+      "title": "Hydrogen ions in water",
+      "summary": "What acids and bases do to water.",
+      "stage": "foundation",
+      "prerequisites": [],
+      "objectives": [
+        "Describe what an acid and a base each do to the hydrogen ions in water",
+        "Explain why pure water is neutral"
+      ]
+    },
+    {
+      "id": "the-ph-scale",
+      "title": "The pH scale",
+      "summary": "How pH expresses the concentration of hydrogen ions.",
+      "stage": "core",
+      "prerequisites": [
+        "hydrogen-ions-in-water"
+      ],
+      "objectives": [
+        "Calculate the pH of a solution whose hydrogen ion concentration is a power of ten",
+        "Compare the acidity of two solutions from their pH values"
+      ]
+    },
+    {
+      "id": "strong-and-weak-acids",
+      "title": "Strong and weak acids",
+      "summary": "Why two acids of the same concentration can have a different pH.",
+      "stage": "core",
+      "prerequisites": [
+        "the-ph-scale"
+      ],
+      "objectives": [
+        "Distinguish the strength of an acid from its concentration",
+        "Predict which of two acids of equal concentration has the lower pH"
+      ]
+    },
+    {
+      "id": "neutralization",
+      "title": "Neutralization",
+      "summary": "What happens when an acid reacts with a base.",
+      "stage": "target",
+      "prerequisites": [
+        "strong-and-weak-acids"
+      ],
+      "objectives": [
+        "Write the products of a reaction between an acid and a base",
+        "Calculate the volume of base that neutralizes an acid when both release one ion per molecule"
+      ]
+    }
+  ]
+}

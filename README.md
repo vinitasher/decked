@@ -90,6 +90,9 @@ allowance:
   questions where the two answers differ are dropped. Lessons stored before
   this check are checked when a learner next opens them, at most one attempt an
   hour, which uses the AI provider even for a free learner.
+- [`lesson-agent/`](lesson-agent/README.md) measures lesson quality and can write
+  lessons ahead of time as pull requests. It runs in GitHub Actions, never on the
+  live site, and does not publish anything yet.
 - When a skill is revised, the app asks for `lesson?...&more=1`. If the lesson has
   no extra questions yet and the learner has Pro, up to three new ones per skill
   are written and solved a second time, and only confirmed ones are added. That

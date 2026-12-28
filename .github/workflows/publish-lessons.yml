@@ -1,0 +1,38 @@
+name: Publish lessons
+
+# Adds merged lessons to the shared library. Off until the repository variable
+# LESSON_PUBLISH_ENABLED is "true"; until then it only checks the files. The
+# script also refuses while previews share the production lesson store.
+on:
+  push:
+    branches: [main]
+    paths: ['lesson-agent/library/**']
+  workflow_dispatch:
+
+concurrency:
+  group: publish-lessons
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Add merged lessons to the library
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check, and publish if enabled
+        env:
+          ENABLED: ${{ vars.LESSON_PUBLISH_ENABLED }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [[ "$ENABLED" == "true" ]]; then
+            node --no-warnings scripts/publish-lessons.mjs --write
+          else
+            node --no-warnings scripts/publish-lessons.mjs
+          fi
