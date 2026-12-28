@@ -93,6 +93,11 @@ allowance:
 - [`lesson-agent/`](lesson-agent/README.md) measures lesson quality and can write
   lessons ahead of time as pull requests. It runs in GitHub Actions, never on the
   live site, and does not publish anything yet.
+- When a skill is revised, the app asks for `lesson?...&more=1`. If the lesson has
+  no extra questions yet and the learner has Pro, up to three new ones per skill
+  are written and solved a second time, and only confirmed ones are added. That
+  is two or more provider calls, once per lesson, in the background. Everyone
+  then gets them from their next revision.
 - The ready-made paths live in `functions/shared/starters/` and never call the
   provider. Do not rename or reorder their concepts, objectives or questions
   after release: progress refers to them.

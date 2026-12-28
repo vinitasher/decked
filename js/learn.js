@@ -26,6 +26,7 @@ Object.assign(APP, {
   _learnPending: null,
   _lessonRequests: new Map(),
   _writtenLessons: new Map(),
+  _freshened: new Set(),
 
   /* Learning state of the current profile, normalized once per profile object
      (a sync or an account switch replaces the profile). */
@@ -167,6 +168,23 @@ Object.assign(APP, {
     this._lessonRequests.set(key, request);
     request.catch(() => this._lessonRequests.delete(key));
     return request;
+  },
+
+  /* Fetch new questions for the lessons being revised, for the next revision, so
+     the learner recalls ideas and not answers. Writing them takes a while and
+     needs Pro; without it, this only picks up what others already added. */
+  async _freshenLessons(lessons) {
+    for (const [goalId, lesson] of lessons) {
+      const key = `sdf_lesson_${goalId}:${lesson.concept}`;
+      if (lesson.extended || this._freshened.has(key)) continue;
+      this._freshened.add(key);
+      try {
+        const fresh = await this._learnFetch('lesson', { goal: goalId, concept: lesson.concept, more: '1' });
+        if (!fresh.extended) continue;
+        this._lessonRequests.set(key, Promise.resolve(fresh));
+        localStorage.setItem(key, JSON.stringify(fresh));
+      } catch (_) { /* the lesson works without them */ }
+    }
   },
 
   /* Have the next new lesson written while the learner is busy, so they do not
@@ -527,6 +545,8 @@ Object.assign(APP, {
     }
     if (this._learnSession !== session) return null;
     const usable = reviews.filter(item => session.lessons[item.conceptId]);
+    this._freshenLessons([...new Set(usable.map(item => item.conceptId))]
+      .map(id => [state.concepts[id].goalId, session.lessons[id]]));
     session.steps = usable.map(item => ({ type: 'question', conceptId: item.conceptId, objective: item.objective, mode: 'review' }));
     if (usable.length) session.error = conceptId && !session.lessons[conceptId] ? session.error : null;
     if (conceptId && session.lessons[conceptId]) {

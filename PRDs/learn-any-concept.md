@@ -69,10 +69,10 @@ Repeating a question early never lengthens its schedule.
   without its answer key; questions with two different answers are dropped.
   Facts in the lesson text are not checked. Every lesson step has Report a
   mistake.
-- Questions are multiple choice, three per objective, so long-term reviews
-  repeat questions with shuffled options.
+- Questions are multiple choice. A skill has up to three for its lesson, and
+  gains up to three more once it is revised, if a learner with Pro revises it.
+  After that, reviews repeat the question asked longest ago.
 
 ## Follow-ups
 
 - Explain it back in your own words, graded by AI, as stronger evidence.
-- Fresh questions for long-term reviews.

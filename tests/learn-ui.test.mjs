@@ -25,10 +25,12 @@ function createApp({ planResponse = [200, plan] } = {}) {
   };
   const store = new Map();
   const context = vm.createContext({
+    // Achievement messages on stdout can corrupt the test runner's own stream.
+    console: { ...console, log() {} },
     window: { location: { hostname: 'example.com', hash: '' }, confirm: () => true },
     document: { addEventListener() {}, getElementById: element, querySelector: () => null, querySelectorAll: () => [] },
     localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
-    URLSearchParams, console, setTimeout: () => 0, clearTimeout() {}, WIKI: {}, SEED_CARDS: undefined,
+    URLSearchParams, setTimeout: () => 0, clearTimeout() {}, WIKI: {}, SEED_CARDS: undefined,
     fetch: async url => {
       const { pathname, searchParams } = new URL(url, 'https://example.com');
       let [status, body] = [503, {}];
@@ -208,4 +210,26 @@ test('a revision ends with what slipped and what is next', async () => {
   const html = element('learn-session-content').innerHTML;
   assert.match(html, /Worth another look/);
   assert.match(html, /onclick="APP\.play\(\)"/);
+});
+
+test('a revision fetches fresh questions for the next one', async () => {
+  const { app, store } = createApp();
+  await app.startGoal('photosynthesis');
+  await app.continueLearnGoal('photosynthesis');
+  play(app);
+  const asked = [];
+  const fetchLesson = app._learnFetch;
+  app._learnFetch = async function (path, params) {
+    const lesson = await fetchLesson.call(this, path, params);
+    if (params.more) { asked.push(params.concept); return { ...lesson, checked: true, extended: true }; }
+    return lesson;
+  };
+  for (let round = 0; round < 2; round++) {
+    for (const result of app._learning().concepts['light-energy'].results) result.nextReviewAt = 0;
+    await app.startLearnReview();
+    await new Promise(resolve => setImmediate(resolve));
+    play(app);
+  }
+  assert.deepEqual(asked, ['light-energy'], 'asked for once');
+  assert.equal(JSON.parse(store.get('sdf_lesson_photosynthesis:light-energy')).extended, true);
 });

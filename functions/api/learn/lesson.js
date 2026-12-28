@@ -1,8 +1,10 @@
 /* Cloudflare Pages Function: teach one concept of a plan, with questions for
    every objective.
-   GET /api/learn/lesson?goal=<plan id>&concept=<concept id>
+   GET /api/learn/lesson?goal=<plan id>&concept=<concept id>[&more=1]
    The concept is read from the stored plan, never from the request, so shared
-   lessons cannot be written from arbitrary text. */
+   lessons cannot be written from arbitrary text.
+   With more=1, which the app sends while a learner revises, a Pro request also
+   adds new questions to a lesson that has none yet. Everyone gets them. */
 
 import { resolveEntitlement } from '../../shared/entitlement.js';
 import {
@@ -11,7 +13,9 @@ import {
   GOAL_ID_RE,
   PRO_REQUIRED,
   learnResponse,
+  extendLesson,
   lessonCheckKey,
+  lessonExtendKey,
   lessonKey,
   planKey,
   readCachedJson,
@@ -34,11 +38,18 @@ export async function onRequestGet(context) {
 
   const key = lessonKey(goalId, conceptId);
   const cached = await readCachedJson(env, key);
-  if (cached?.checked) return learnResponse(cached);
+
+  if (cached?.checked && (cached.extended || params.get('more') !== '1')) return learnResponse(cached);
 
   const plan = await readCachedJson(env, planKey(goalId));
   const concept = plan?.concepts.find(item => item.id === conceptId);
-  if (cached) return learnResponse(concept ? await checkedOnce(env, plan, concept, cached) : cached);
+  if (cached) {
+    if (!concept) return learnResponse(cached);
+    const lesson = cached.checked ? cached : await checkedOnce(env, plan, concept, cached);
+    const extend = params.get('more') === '1' && lesson.checked && !lesson.extended
+      && (await resolveEntitlement(env, request, 'learn')).pro;
+    return learnResponse(extend ? await extendedOnce(env, plan, concept, lesson) : lesson);
+  }
   if (!concept) return learnResponse({ error: 'This path is not in the library yet.', code: 'plan_missing' }, 404);
 
   const entitlement = await resolveEntitlement(env, request, 'learn');
@@ -51,16 +62,27 @@ export async function onRequestGet(context) {
   return learnResponse(result.value);
 }
 
-/* Lessons stored before answers were checked are checked when next opened, for
-   any learner. The marker keeps a failing provider from delaying every visit. */
-async function checkedOnce(env, plan, concept, lesson) {
-  const marker = lessonCheckKey(plan.id, concept.id);
+/* Improve a stored lesson and keep the result, or return it as it is. The marker
+   keeps a failing provider from being asked on every visit. */
+async function improvedOnce(env, marker, key, lesson, improve) {
   if (!env.OPENCODE_API_KEY || await env.WIKI_CACHE.get(marker)) return lesson;
   await env.WIKI_CACHE.put(marker, '1', { expirationTtl: CHECK_RETRY_SECONDS });
-  const checked = await recheckLesson(env, plan, concept, lesson);
-  if (!checked) return lesson;
-  await env.WIKI_CACHE.put(lessonKey(plan.id, concept.id), JSON.stringify(checked));
-  return checked;
+  const improved = await improve();
+  if (!improved) return lesson;
+  await env.WIKI_CACHE.put(key, JSON.stringify(improved));
+  return improved;
+}
+
+/* Lessons stored before answers were checked are checked when next opened, for
+   any learner. */
+function checkedOnce(env, plan, concept, lesson) {
+  return improvedOnce(env, lessonCheckKey(plan.id, concept.id), lessonKey(plan.id, concept.id), lesson,
+    () => recheckLesson(env, plan, concept, lesson));
+}
+
+function extendedOnce(env, plan, concept, lesson) {
+  return improvedOnce(env, lessonExtendKey(plan.id, concept.id), lessonKey(plan.id, concept.id), lesson,
+    () => extendLesson(env, plan, concept, lesson));
 }
 
 export async function onRequest(context) {

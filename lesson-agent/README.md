@@ -52,7 +52,7 @@ flowchart TB
 | `lessons-decked` | 24 | How good are lessons from Decked's live generator? |
 | `lessons-agent` | 24 | How good are the agent's? |
 
-The answer cases are the 78 questions of the three ready-made paths. Each question appears twice, once with its right key and once with a wrong one. Altered keys are easier to catch than real mistakes, because the model that made a real mistake may repeat it, so real ones are scored separately.
+The answer cases are the 156 questions of the three ready-made paths. Each question appears twice, once with its right key and once with a wrong one. Altered keys are easier to catch than real mistakes, because the model that made a real mistake may repeat it, so real ones are scored separately.
 
 The lesson cases are 24 concepts from six fixed paths in `evals/plans`. A third company's model (Kimi) solves every finished lesson, so neither generator marks its own work.
 
