@@ -1,0 +1,94 @@
+name: Write lessons
+
+# Writes the missing lessons of a path that is already in Decked's library and
+# opens a pull request with them. Refuses to start until the agent has beaten
+# Decked's own generator in a saved live eval run.
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: Name of a path in the library, such as Inflation
+        required: true
+      limit:
+        description: Most lessons to write in this run
+        default: '3'
+      max_usd:
+        description: Most to spend in this run, in US dollars
+        default: '1.00'
+
+concurrency:
+  group: write-lessons
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  write:
+    name: Write and check lessons
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        working-directory: lesson-agent
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+      - name: Allow git to fetch Tern
+        env:
+          TERN_REPO_TOKEN: ${{ secrets.TERN_REPO_TOKEN }}
+        run: ./allow-tern.sh
+      - run: uv sync --locked
+      - run: uv run decked-lessons ready
+      - name: Import the path, on its branch if an earlier run made one
+        env:
+          NAME: ${{ inputs.name }}
+        run: |
+          uv run decked-lessons import-plan "$NAME" --id-file "$RUNNER_TEMP/goal"
+          branch="lessons/$(cat "$RUNNER_TEMP/goal")"
+          if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
+            git checkout -- . && git clean -fdq library
+            git fetch origin "$branch"
+            git checkout -B "$branch" FETCH_HEAD
+            uv run decked-lessons import-plan "$NAME"
+          else
+            git checkout -b "$branch"
+          fi
+          echo "BRANCH=$branch" >> "$GITHUB_ENV"
+      - name: Write lessons
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          LIMIT: ${{ inputs.limit }}
+          MAX_USD: ${{ inputs.max_usd }}
+        run: |
+          uv run decked-lessons write "$(cat "$RUNNER_TEMP/goal")" --limit "$LIMIT" --max-usd "$MAX_USD" \
+            --summary "$RUNNER_TEMP/summary.md"
+          cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          node --no-warnings ../scripts/publish-lessons.mjs
+      # Also after a failure, so finished lessons are never paid for twice.
+      - name: Save the lessons and open or update the pull request
+        if: always() && env.BRANCH != ''
+        run: |
+          mkdir -p disputed
+          git add library disputed
+          git diff --cached --quiet && { echo "Nothing new to save."; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Lessons for ${BRANCH#lessons/}, written by the lesson agent"
+          git push origin "HEAD:$BRANCH"
+          [[ -f "$RUNNER_TEMP/summary.md" ]] || echo "The run stopped early. See its log." > "$RUNNER_TEMP/summary.md"
+          if [[ -n "$(gh pr list --head "$BRANCH" --json number --jq '.[].number')" ]]; then
+            gh pr comment "$BRANCH" --body-file "$RUNNER_TEMP/summary.md"
+          else
+            gh pr create --base main --head "$BRANCH" --title "Lessons: ${BRANCH#lessons/}" --body-file "$RUNNER_TEMP/summary.md"
+          fi

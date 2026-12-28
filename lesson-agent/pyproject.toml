@@ -1,0 +1,38 @@
+[project]
+name = "decked-lessons"
+version = "0.1.0"
+description = "Writes and evaluates Decked lessons in the background. Never part of the live site."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["httpx>=0.27", "pydantic>=2.7", "tern"]
+
+[project.scripts]
+decked-lessons = "decked_lessons.cli:main"
+
+[tool.uv.sources]
+# Private repository. Bump the rev to upgrade.
+tern = { git = "https://github.com/vinitasher/tern", rev = "d49643d0420da2ddfc71a94b2dafeb6fde7a5fa6" }
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "ruff>=0.5"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/decked_lessons"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]

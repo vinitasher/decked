@@ -1,0 +1,61 @@
+{
+  "id": "natural-selection",
+  "name": "Natural selection",
+  "level": 1,
+  "title": "Natural selection",
+  "summary": "Natural selection changes a population over generations. You will be able to explain how adaptations arise and spot common mistakes about evolution.",
+  "domain": "other",
+  "subject": "Biology",
+  "concepts": [
+    {
+      "id": "heritable-variation",
+      "title": "Variation that is inherited",
+      "summary": "Where the differences between individuals come from and which of them can be passed on.",
+      "stage": "foundation",
+      "prerequisites": [],
+      "objectives": [
+        "Distinguish inherited differences from differences caused by the environment",
+        "Explain how mutation and sexual reproduction create variation"
+      ]
+    },
+    {
+      "id": "differential-survival",
+      "title": "Unequal survival and reproduction",
+      "summary": "Why some variants leave more offspring than others.",
+      "stage": "core",
+      "prerequisites": [
+        "heritable-variation"
+      ],
+      "objectives": [
+        "Explain what fitness means in biology",
+        "Predict which variant becomes more common in a given environment"
+      ]
+    },
+    {
+      "id": "adaptation-over-generations",
+      "title": "Adaptation over generations",
+      "summary": "How small advantages add up in a population.",
+      "stage": "core",
+      "prerequisites": [
+        "differential-survival"
+      ],
+      "objectives": [
+        "Explain why populations evolve and individuals do not",
+        "Explain how a population of bacteria becomes resistant to an antibiotic"
+      ]
+    },
+    {
+      "id": "natural-selection-as-a-whole",
+      "title": "Natural selection as a whole",
+      "summary": "How variation, inheritance and selection work together, and what they cannot do.",
+      "stage": "target",
+      "prerequisites": [
+        "adaptation-over-generations"
+      ],
+      "objectives": [
+        "Identify the conditions that natural selection needs in a new example",
+        "Distinguish natural selection from genetic drift"
+      ]
+    }
+  ]
+}

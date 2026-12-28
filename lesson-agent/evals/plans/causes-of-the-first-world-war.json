@@ -1,0 +1,61 @@
+{
+  "id": "causes-of-the-first-world-war",
+  "name": "Causes of the First World War",
+  "level": 1,
+  "title": "Causes of the First World War",
+  "summary": "A regional crisis in 1914 became a war between the great powers. You will be able to trace how that happened and weigh the explanations historians give.",
+  "domain": "other",
+  "subject": "History",
+  "concepts": [
+    {
+      "id": "alliances-before-1914",
+      "title": "The alliances before 1914",
+      "summary": "Which great powers were bound to each other and by what.",
+      "stage": "foundation",
+      "prerequisites": [],
+      "objectives": [
+        "Name the members of the two alliance blocs in early 1914",
+        "Explain how an alliance could both deter a war and widen it"
+      ]
+    },
+    {
+      "id": "rivalry-and-nationalism",
+      "title": "Rivalry and nationalism",
+      "summary": "The tensions that made the powers expect a war.",
+      "stage": "core",
+      "prerequisites": [
+        "alliances-before-1914"
+      ],
+      "objectives": [
+        "Explain how the naval race affected relations between Britain and Germany",
+        "Explain why nationalism in the Balkans threatened Austria-Hungary"
+      ]
+    },
+    {
+      "id": "the-july-crisis",
+      "title": "The July crisis",
+      "summary": "How the murder of Franz Ferdinand led to declarations of war within weeks.",
+      "stage": "core",
+      "prerequisites": [
+        "rivalry-and-nationalism"
+      ],
+      "objectives": [
+        "Order the main events between 28 June and 4 August 1914",
+        "Explain why mobilization plans left little time for diplomacy"
+      ]
+    },
+    {
+      "id": "weighing-the-causes",
+      "title": "Weighing the causes",
+      "summary": "How long-term and short-term causes fit together, and why historians disagree.",
+      "stage": "target",
+      "prerequisites": [
+        "the-july-crisis"
+      ],
+      "objectives": [
+        "Distinguish long-term causes from triggers in an argument about the war",
+        "Compare two explanations of who was responsible for the war"
+      ]
+    }
+  ]
+}

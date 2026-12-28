@@ -367,18 +367,23 @@ export async function generateValidJson(env, prompt, validate, deadline = Date.n
   return { error };
 }
 
-/* Have the questions solved without the answer key, and drop each one where the
-   two disagree: a learner must never be told that a right answer is wrong.
-   Returns null when the check could not run. Throws when it leaves an objective
-   without enough questions. */
-export async function checkAnswers(env, lesson, deadline) {
-  const { value: answers } = await generateValidJson(env, buildAnswerCheckPrompt(lesson), raw => {
+/* Have the questions solved without the answer key. Returns { value }, a map
+   from question id to the option chosen (-1 for none), or { error }. */
+export async function solveQuestions(env, lesson, deadline) {
+  return generateValidJson(env, buildAnswerCheckPrompt(lesson), raw => {
     const byId = new Map((Array.isArray(raw.answers) ? raw.answers : []).map(item => [item?.id, item?.answer]));
     if (lesson.questions.some(question => !Number.isInteger(byId.get(question.id)))) {
       throw new Error('Missing field: answers');
     }
     return byId;
   }, deadline);
+}
+
+/* Drop each question whose answer key does not survive solving: a learner must
+   never be told that a right answer is wrong. Returns null when the check could
+   not run. Throws when it leaves an objective without enough questions. */
+export async function checkAnswers(env, lesson, deadline) {
+  const { value: answers } = await solveQuestions(env, lesson, deadline);
   if (!answers) return null;
   const questions = lesson.questions.filter(question => answers.get(question.id) === question.correct);
   for (const { objective } of lesson.sections) {

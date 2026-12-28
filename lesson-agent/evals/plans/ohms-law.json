@@ -1,0 +1,63 @@
+{
+  "id": "ohms-law",
+  "name": "Ohm’s law",
+  "level": 1,
+  "title": "Ohm’s law",
+  "summary": "How voltage, current and resistance depend on each other in a simple circuit. You will be able to predict the current and the heat in circuits with several resistors.",
+  "domain": "other",
+  "subject": "Physics",
+  "concepts": [
+    {
+      "id": "charge-and-current",
+      "title": "Charge and current",
+      "summary": "What flows in a wire and how the flow is measured in amperes.",
+      "stage": "foundation",
+      "prerequisites": [],
+      "objectives": [
+        "Explain what one ampere means in terms of charge and time",
+        "Calculate the charge that passes a point from a current and a time"
+      ]
+    },
+    {
+      "id": "voltage-and-resistance",
+      "title": "Voltage and resistance",
+      "summary": "What pushes charge through a circuit and what holds it back.",
+      "stage": "core",
+      "prerequisites": [
+        "charge-and-current"
+      ],
+      "objectives": [
+        "Explain voltage as energy per unit of charge",
+        "Calculate current, voltage or resistance when the other two are known",
+        "Predict how the current changes when voltage or resistance changes"
+      ]
+    },
+    {
+      "id": "series-and-parallel-resistors",
+      "title": "Series and parallel resistors",
+      "summary": "How several resistors act together as one.",
+      "stage": "core",
+      "prerequisites": [
+        "voltage-and-resistance"
+      ],
+      "objectives": [
+        "Calculate the total resistance of resistors in series",
+        "Calculate the total resistance of resistors in parallel",
+        "Explain why adding a parallel branch lowers the total resistance"
+      ]
+    },
+    {
+      "id": "electric-power-and-ohms-law",
+      "title": "Power and Ohm’s law together",
+      "summary": "How the current through a resistor turns into heat, and how Ohm’s law predicts it.",
+      "stage": "target",
+      "prerequisites": [
+        "series-and-parallel-resistors"
+      ],
+      "objectives": [
+        "Calculate the power of a device from its voltage and resistance",
+        "Explain why a fuse protects a circuit"
+      ]
+    }
+  ]
+}

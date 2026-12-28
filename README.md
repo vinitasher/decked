@@ -90,6 +90,9 @@ allowance:
   questions where the two answers differ are dropped. Lessons stored before
   this check are checked when a learner next opens them, at most one attempt an
   hour, which uses the AI provider even for a free learner.
+- [`lesson-agent/`](lesson-agent/README.md) measures lesson quality and can write
+  lessons ahead of time as pull requests. It runs in GitHub Actions, never on the
+  live site, and does not publish anything yet.
 - The ready-made paths live in `functions/shared/starters/` and never call the
   provider. Do not rename or reorder their concepts, objectives or questions
   after release: progress refers to them.
