@@ -36,6 +36,10 @@ const MIN_ATTEMPT_MS = 10000;
 /* Checking the answers of a lesson that already exists must not keep the
    learner waiting as long as writing one. */
 const RECHECK_BUDGET_MS = 45000;
+/* Work that goes on after the response is cut off after 30 seconds, so stored
+   questions are solved in parallel batches. */
+const EXPLAIN_BUDGET_MS = 25000;
+const EXPLAIN_BATCH = 9;
 
 /* Drill topics in Decked's library (the keys of TOPIC_CATALOG in js/cards.js).
    Plans about software systems reuse these ids, so concepts the learner has
@@ -92,11 +96,15 @@ export function lessonKey(goalId, conceptId) {
   return `${LEARN_PREFIX}lesson:${goalId}:${conceptId}`;
 }
 
-/* How long a failed check or extension of a stored lesson is not tried again. */
+/* How long a failed improvement of a stored lesson is not tried again. */
 export const CHECK_RETRY_SECONDS = 3600;
 
 export function lessonCheckKey(goalId, conceptId) {
   return `${LEARN_PREFIX}check:${goalId}:${conceptId}`;
+}
+
+export function lessonExplainKey(goalId, conceptId) {
+  return `${LEARN_PREFIX}explain:${goalId}:${conceptId}`;
 }
 
 export function lessonExtendKey(goalId, conceptId) {
@@ -371,6 +379,9 @@ Return a JSON object with exactly one key:
   - id: the question's id
   - working: the calculation or reasoning, in at most 40 words
   - answer: the 0-based index of the right option, or -1 if no option or more than one option is right
+  - explanation: 1-3 sentences for the learner on why the right option is right, in the language of the question. You may add the mistake behind one wrong option, but only if you worked it through and it leads to exactly that option; otherwise leave it out. Refer to options by their content, never by letter or number, because they are shuffled.
+
+Plain text only: no markdown and no LaTeX.
 
 ${JSON_ONLY}`;
 }
@@ -414,22 +425,31 @@ export async function generateValidJson(env, prompt, validate, deadline = Date.n
 }
 
 /* Have the questions solved without the answer key. Returns { value }, a map
-   from question id to the option chosen (-1 for none), or { error }. */
+   from question id to { answer, explanation } (answer -1 for none), or
+   { error }. The writer's explanation is not shown to the solver, because it
+   gives the answer away. */
 export async function solveQuestions(env, lesson, deadline) {
   return generateValidJson(env, buildAnswerCheckPrompt(lesson), raw => {
-    const byId = new Map((Array.isArray(raw.answers) ? raw.answers : []).map(item => [item?.id, item?.answer]));
-    if (lesson.questions.some(question => !Number.isInteger(byId.get(question.id)))) {
-      throw new Error('Missing field: answers');
+    const byId = new Map((Array.isArray(raw.answers) ? raw.answers : [])
+      .map(item => [item?.id, { answer: item?.answer, explanation: cleanText(item?.explanation, 1000) }]));
+    for (const { id, correct } of lesson.questions) {
+      const solved = byId.get(id);
+      if (!Number.isInteger(solved?.answer)) throw new Error('Missing field: answers');
+      if (solved.answer === correct && solved.explanation.length < 20) throw new Error('Missing field: explanation');
     }
     return byId;
   }, deadline);
 }
 
 /* The questions whose answer key survives solving: a learner must never be told
-   that a right answer is wrong. Null when the check could not run. */
+   that a right answer is wrong. They get the solver's explanation, which follows
+   from working the question out. Null when the check could not run. */
 export async function confirmedQuestions(env, lesson, deadline) {
-  const { value: answers } = await solveQuestions(env, lesson, deadline);
-  return answers ? lesson.questions.filter(question => answers.get(question.id) === question.correct) : null;
+  const { value: solved } = await solveQuestions(env, lesson, deadline);
+  if (!solved) return null;
+  return lesson.questions
+    .filter(question => solved.get(question.id).answer === question.correct)
+    .map(question => ({ ...question, explanation: solved.get(question.id).explanation }));
 }
 
 /* A lesson with only confirmed questions, or null when the check could not run.
@@ -442,7 +462,7 @@ export async function checkAnswers(env, lesson, deadline) {
       throw new Error(`Too few questions with a confirmed answer for objective ${objective}`);
     }
   }
-  return { ...lesson, questions, checked: true };
+  return { ...lesson, questions, checked: true, explained: true };
 }
 
 /* Write a lesson and check its answers. When only the check fails, the lesson
@@ -478,6 +498,24 @@ export async function recheckLesson(env, plan, concept, lesson) {
     console.error('Rewriting a lesson with wrong answers', concept.id, failure?.message);
     return (await writeLesson(env, plan, concept, start + TOTAL_BUDGET_MS)).value || null;
   }
+}
+
+/* Give a lesson that was checked before explanations were covered new ones. Its
+   text and question ids stay, because learners have progress on them. A question
+   the solver now disputes is dropped if its objective keeps two others. Returns
+   null when the check could not run. */
+export async function explainLesson(env, lesson) {
+  const deadline = Date.now() + EXPLAIN_BUDGET_MS;
+  const batches = [];
+  for (let i = 0; i < lesson.questions.length; i += EXPLAIN_BATCH) {
+    batches.push(confirmedQuestions(env, { ...lesson, questions: lesson.questions.slice(i, i + EXPLAIN_BATCH) }, deadline));
+  }
+  const results = await Promise.all(batches);
+  if (results.includes(null)) return null;
+  const confirmed = new Map(results.flat().map(question => [question.id, question]));
+  const questions = lesson.questions.filter(({ id, objective }) => confirmed.has(id)
+    || lesson.questions.filter(other => other.objective === objective && confirmed.has(other.id)).length < 2);
+  return { ...lesson, questions: questions.map(question => confirmed.get(question.id) || question), explained: true };
 }
 
 /* ——— Request helpers ——— */

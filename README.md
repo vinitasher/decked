@@ -87,9 +87,11 @@ allowance:
   checks verify structure, prerequisite order and question coverage, not
   factual accuracy.
 - Every new lesson is solved a second time without its answer key, and
-  questions where the two answers differ are dropped. Lessons stored before
-  this check are checked when a learner next opens them, at most one attempt an
-  hour, which uses the AI provider even for a free learner.
+  questions where the two answers differ are dropped. Learners see the
+  explanation from that second solve, not the writer's. Lessons stored before
+  this check are checked when a learner next opens them, and lessons whose
+  explanations predate it get new ones in the background. Both make at most one
+  attempt an hour and use the AI provider even for a free learner.
 - [`lesson-agent/`](lesson-agent/README.md) measures lesson quality and can write
   lessons ahead of time as pull requests. It runs in GitHub Actions, never on the
   live site, and does not publish anything yet.

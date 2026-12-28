@@ -88,7 +88,8 @@ export async function publish(paths, store, { write = false, log = console.log }
     if (stored === null) await add(planKey(plan.id), plan);
     for (const lesson of lessons) {
       const key = lessonKey(plan.id, lesson.concept);
-      if (await store.get(key) === null) await add(key, lesson);
+      // A person reviewed the explanations, so the site must not replace them.
+      if (await store.get(key) === null) await add(key, { ...lesson, explained: true });
       else log(`keep ${key}`);
     }
   }

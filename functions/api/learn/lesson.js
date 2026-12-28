@@ -13,8 +13,10 @@ import {
   GOAL_ID_RE,
   PRO_REQUIRED,
   learnResponse,
+  explainLesson,
   extendLesson,
   lessonCheckKey,
+  lessonExplainKey,
   lessonExtendKey,
   lessonKey,
   planKey,
@@ -39,6 +41,12 @@ export async function onRequestGet(context) {
   const key = lessonKey(goalId, conceptId);
   const cached = await readCachedJson(env, key);
 
+  if (cached?.checked && !cached.explained) {
+    // The answers are right, so nobody waits for the new explanations. Adding
+    // questions waits for a later visit, so the two never overwrite each other.
+    context.waitUntil(explainedOnce(env, goalId, conceptId, cached));
+    return learnResponse(cached);
+  }
   if (cached?.checked && (cached.extended || params.get('more') !== '1')) return learnResponse(cached);
 
   const plan = await readCachedJson(env, planKey(goalId));
@@ -78,6 +86,12 @@ async function improvedOnce(env, marker, key, lesson, improve) {
 function checkedOnce(env, plan, concept, lesson) {
   return improvedOnce(env, lessonCheckKey(plan.id, concept.id), lessonKey(plan.id, concept.id), lesson,
     () => recheckLesson(env, plan, concept, lesson));
+}
+
+/* Lessons checked before explanations were covered get new ones, for any learner. */
+function explainedOnce(env, goalId, conceptId, lesson) {
+  return improvedOnce(env, lessonExplainKey(goalId, conceptId), lessonKey(goalId, conceptId), lesson,
+    () => explainLesson(env, lesson));
 }
 
 function extendedOnce(env, plan, concept, lesson) {
