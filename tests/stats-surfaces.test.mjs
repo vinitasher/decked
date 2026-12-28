@@ -179,7 +179,7 @@ test('showStats derives topic totals and card totals from the studied set', () =
   app.showStats();
 
   const html = context.document.getElementById('stats-global').innerHTML;
-  assert.equal(html.includes(`${seedIds.length + 2} studied`), true);
+  assert.equal(html.includes(`${seedIds.length + 2} in your deck`), true);
   // 5 seed topics + storage + security
   assert.equal(html.includes('Topics: 0 / 7 mastered'), true);
 });

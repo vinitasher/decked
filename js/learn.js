@@ -106,12 +106,15 @@ Object.assign(APP, {
       throw Object.assign(new Error('offline'), { code: 'offline' });
     }
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) throw Object.assign(new Error(body.error || `HTTP ${response.status}`), { code: body.code || 'unavailable' });
+    if (!response.ok) throw Object.assign(new Error(body.error || `HTTP ${response.status}`), { code: body.code || 'unavailable', similar: body.similar });
     return body;
   },
 
   _learnErrorHtml(error) {
     if (error?.code === 'pro_required') return 'This one isn’t in Decked’s library yet, and writing it needs Pro.';
+    if (error?.code === 'daily_limit') {
+      return `That’s all ${appConfig.freeDailyCardLimit} free questions for today. Everything you answered is saved, and you can go on ${this._learnWhen(this._nextUtcDay())}. You can still read lessons.`;
+    }
     if (error?.code === 'invalid_name') return 'Type a concept name of up to 80 characters, using letters and numbers.';
     if (error?.code === 'offline') return 'Couldn’t reach Decked. Check your connection and try again.';
     if (error?.code === 'goal_limit') return `You already follow ${MASTERY.MAX_GOALS} goals. Remove one to start another.`;
@@ -121,8 +124,11 @@ Object.assign(APP, {
   /* What the learner can do about an error. Trying again never helps when the
      content needs Pro, so offer what does. */
   _learnErrorActions(error, retry) {
-    return error?.code === 'pro_required'
-      ? `${upgradeButton('Upgrade to Pro', 'btn btn-primary')} <button type="button" class="btn btn-outline" onclick="APP.backFromLearnError()">See what you can learn now</button>`
+    const similar = (error?.similar || []).map(name =>
+      `<button type="button" class="btn btn-primary" onclick="APP.startExample(this)">${this._escapeHtml(name)}</button>`).join(' ');
+    if (similar) return `<p class="learn-hint">Did you mean this free path?</p> ${similar} ${upgradeButton('Upgrade to Pro', 'btn btn-outline')}`;
+    return ['pro_required', 'daily_limit'].includes(error?.code)
+      ? `${upgradeButton('Upgrade to Pro', 'btn btn-primary')} <button type="button" class="btn btn-outline" onclick="APP.backFromLearnError()">${error.code === 'daily_limit' ? 'Back' : 'See what you can learn now'}</button>`
       : `<button type="button" class="btn btn-primary" onclick="APP.${retry}()">Try again</button>`;
   },
 
@@ -184,6 +190,7 @@ Object.assign(APP, {
 
   /* The examples are complete paths that ship with Decked. */
   startExample(button) {
+    this._learnPending = null;
     return this.startGoal(button.textContent.trim());
   },
 
@@ -321,7 +328,13 @@ Object.assign(APP, {
     return `in ${days} day${days === 1 ? '' : 's'}`;
   },
 
-  /* The one next action for a goal. */
+  /* "Firm up" when the concept was taught before and only some skills are open. */
+  _learnVerb(conceptId) {
+    const entry = this._learning().concepts[conceptId];
+    return entry?.results.some(isObjectivePassed) ? 'Firm up' : 'Learn';
+  },
+
+  /* The next action for a goal, and a way to skip what the learner knows. */
   _learnActionHtml(goal, size = '') {
     const step = this._learnStep(goal);
     if (step.type === 'wait') return `<p class="learn-next-note">All learned. Next revision ${this._learnWhen(step.until)}.</p>`;
@@ -332,8 +345,12 @@ Object.assign(APP, {
     }
     const label = step.type === 'review'
       ? `▶ Revise ${step.reviews.length} idea${step.reviews.length === 1 ? '' : 's'}`
-      : `▶ Learn ${this._escapeHtml(goal.concepts.find(item => item.id === step.conceptId).title)}`;
-    return `<button type="button" class="btn btn-primary ${size}" onclick="APP.continueLearnGoal('${this._escapeHtml(goal.id)}')">${label}</button>`;
+      : `▶ ${this._learnVerb(step.conceptId)} ${this._escapeHtml(goal.concepts.find(item => item.id === step.conceptId).title)}`;
+    const goalId = this._escapeHtml(goal.id);
+    // Someone who knows the next concept should not have to look for the check.
+    const check = step.type === 'learn' && !this._learning().concepts[step.conceptId]
+      ? ` <button type="button" class="btn btn-outline ${size}" onclick="APP.startLearnCheck('${goalId}','${this._escapeHtml(step.conceptId)}')">I know this: quick check</button>` : '';
+    return `<button type="button" class="btn btn-primary ${size}" onclick="APP.continueLearnGoal('${goalId}')">${label}</button>${check}`;
   },
 
   /* ——— Goal page ——— */
@@ -387,9 +404,9 @@ Object.assign(APP, {
         <p class="learn-progress-text"><strong>${progress.percent}% mastered</strong> · ${progress.learnedConcepts} of ${progress.concepts} concepts learned · ${progress.passed} of ${progress.objectives} skills passed</p>
         ${this._learnBarHtml(progress.percent)}
         ${this._learnActionHtml(goal)}
-        ${deeper ? `<button type="button" class="btn btn-outline" onclick="APP.deepenLearnGoal('${id}')">⬇ Go deeper: level ${goal.level + 1}</button>` : ''}
+        ${deeper ? `<button type="button" class="btn btn-outline" onclick="APP.deepenLearnGoal('${id}')">⬇ Go deeper: level ${goal.level + 1}${currentPlan === 'pro' ? '' : ' (Pro)'}</button>` : ''}
         ${unwritten ? `<p class="learn-hint">${goal.concepts.length - unwritten} of ${goal.concepts.length} lessons are written and free. Writing the others needs Pro.</p>` : ''}
-        ${untouched ? '<p class="learn-hint">Know some of this already? Take the quick check on a concept. Pass it and Decked skips the lesson and only revises it.</p>' : ''}
+        ${untouched ? '<p class="learn-hint">Know some of this already? Pass a quick check and Decked skips the lesson and only revises it.</p>' : ''}
       </div>
       <h2>Your path, from the ground up</h2>
       <ol class="learn-path">${classified.map(item => this._learnConceptHtml(goal, item)).join('')}</ol>
@@ -413,7 +430,7 @@ Object.assign(APP, {
       if (status === 'learning') actions.push(button('startLearnConcept', 'Continue'));
       actions.push(button('readLearnConcept', 'Read the lesson'));
     }
-    if (concept.stage !== 'target') actions.push(button('splitLearnConcept', 'Break this down further'));
+    if (concept.stage !== 'target') actions.push(button('splitLearnConcept', `Break this down further${currentPlan === 'pro' ? '' : ' (Pro)'}`));
     const objectives = (entry?.objectives || concept.objectives).map((objective, index) => {
       const result = entry?.results[index];
       const [mark, text] = status === 'known' || isObjectiveMastered(result) ? ['★', 'mastered']
@@ -478,7 +495,6 @@ Object.assign(APP, {
   },
 
   async _startLearnSession({ goalId, mode, conceptId = null, reviews }) {
-    if (mode !== 'read' && !this._canPractice()) { this.showScreen('welcome'); return null; }
     const goal = goalId ? this._learnGoal(goalId) : null;
     const session = {
       goalId, mode, conceptId, reviews, lessons: {}, steps: [], index: 0, retries: {}, answers: [], combo: 0, error: null,
@@ -486,8 +502,10 @@ Object.assign(APP, {
     };
     this._learnSession = session;
     this._sessionXp = 0;
+    this._rememberLearnSession({ goalId, mode, conceptId });
     this._navigate('learn-session');
     this.showScreen('learn-session');
+    if (mode !== 'read' && this._freeQuestionsRemaining() <= 0) { this._stopAtDailyLimit(session); return null; }
     this.renderLearnSession();
     const state = this._learning();
     try {
@@ -518,7 +536,7 @@ Object.assign(APP, {
       } else {
         const entry = ensureConcept(current, goal, conceptId);
         session.steps.push(...(mode === 'check'
-          ? entry.objectives.map((_, objective) => ({ type: 'question', conceptId, objective, mode: 'check' }))
+          ? pendingObjectives(entry).map(objective => ({ type: 'question', conceptId, objective, mode: 'check' }))
           : lessonSteps(entry, conceptId)));
       }
     }
@@ -528,15 +546,43 @@ Object.assign(APP, {
     return session;
   },
 
+  _stopAtDailyLimit(session) {
+    session.error = { code: 'daily_limit' };
+    this.renderLearnSession();
+  },
+
+  _nextUtcDay() {
+    const now = new Date();
+    return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+  },
+
+  /* What this tab is studying, so that a reload can go on with it. */
+  _rememberLearnSession(value) {
+    try {
+      if (value) sessionStorage.setItem('sdf_learn_session', JSON.stringify(value));
+      else sessionStorage.removeItem('sdf_learn_session');
+    } catch (_) { /* no session storage: a reload opens the dashboard */ }
+  },
+
   retryLearnSession() {
     const session = this._learnSession;
     return session ? this._startLearnSession(session) : null;
   },
 
-  /* The session lives in memory; every answer is already saved, so a reload
-     returns to the goal and continues from the first unfinished objective. */
+  /* The steps live in memory, but every answer is already saved. After a reload
+     the same concept starts again from its first unfinished objective. */
   resumeLearnSession() {
     if (this._learnSession) { this.renderLearnSession(); return; }
+    let saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem('sdf_learn_session') || 'null'); } catch (_) { /* unreadable: start from the dashboard */ }
+    const goal = this._learnGoal(saved?.goalId);
+    if (saved?.mode === 'review') {
+      const due = dueObjectives(this._learning(), goal ? [goal] : undefined).slice(0, MASTERY.REVIEW_SESSION);
+      if (due.length) { this._startLearnSession({ goalId: goal?.id || null, mode: 'review', reviews: due }); return; }
+    } else if (goal?.concepts.some(item => item.id === saved.conceptId)) {
+      this._startLearnSession({ goalId: goal.id, mode: saved.mode, conceptId: saved.conceptId, reviews: [] });
+      return;
+    }
     this.showScreen('welcome');
     this.renderDeckStats();
   },
@@ -544,6 +590,7 @@ Object.assign(APP, {
   leaveLearnSession() {
     const goalId = this._learnSession?.goalId;
     this._learnSession = null;
+    this._rememberLearnSession(null);
     this._sessionXp = 0;
     if (goalId && this._learnGoal(goalId)) { this.openLearnGoal(goalId); return; }
     this.showScreen('welcome');
@@ -629,7 +676,7 @@ Object.assign(APP, {
     const session = this._learnSession;
     const step = session?.steps[session.index];
     if (!step?.question || step.chosen !== undefined) return;
-    if (!this._canPractice()) { this.leaveLearnSession(); return; }
+    if (this._freeQuestionsRemaining() <= 0) { this._stopAtDailyLimit(session); return; }
     const entry = this._learning().concepts[step.conceptId];
     if (!entry) { this.leaveLearnSession(); return; }
     step.chosen = choice;
@@ -681,6 +728,7 @@ Object.assign(APP, {
 
   _finishLearnSession(session) {
     session.finished = true;
+    this._rememberLearnSession(null);
     if (session.answers.length) {
       this._gameQuest('session');
       const goal = session.goalId ? this._learnGoal(session.goalId) : null;
@@ -697,6 +745,13 @@ Object.assign(APP, {
     session.xp = this._sessionXp || 0;
     this._sessionXp = 0;
     this.saveProfile();
+  },
+
+  /* The skills missed at least once in a session, in the order they came up. */
+  _slippedIdeas(session) {
+    const { concepts } = this._learning();
+    return [...new Set(session.answers.filter(answer => !answer.correct)
+      .map(({ conceptId, objective }) => `${concepts[conceptId].title}: ${concepts[conceptId].objectives[objective]}`))];
   },
 
   _learnSummaryHtml(session) {
@@ -717,8 +772,13 @@ Object.assign(APP, {
         next = `<button type="button" class="btn btn-primary" onclick="APP.startLearnConcept('${goalId}','${conceptId}')">▶ Teach me the ${pending.length} I missed</button>`;
       }
     } else if (session.mode === 'learn') {
-      heading = pending.length ? 'Almost there' : `You learned: ${session.title}`;
+      heading = pending.length ? 'Almost there' : `${session.steps.some(item => item.type === 'teach') ? 'You learned' : 'Firmed up'}: ${session.title}`;
     }
+    // A revision across goals has no path to return to, so offer what is next.
+    if (!goal) next = `<button type="button" class="btn btn-primary" onclick="APP.play()">▶ ${this._escapeHtml(this._nextUp().label)}</button>`;
+    const slipped = session.mode === 'review' ? this._slippedIdeas(session) : [];
+    const returns = session.mode === 'learn' && entry && !pending.length
+      ? `<p>It comes back for revision ${this._learnWhen(Math.min(...entry.results.map(result => result.nextReviewAt)))}.</p>` : '';
     const recap = lesson && (session.mode === 'learn' || session.mode === 'read')
       ? `<div class="learn-panel"><h2>Remember this</h2><p>${this._escapeHtml(lesson.recap)}</p>
          ${lesson.misconceptions.length ? `<h2>Easy to get wrong</h2><ul class="learn-plain-list">${lesson.misconceptions.map(item => `<li>${this._escapeHtml(item)}</li>`).join('')}</ul>` : ''}</div>`
@@ -726,6 +786,8 @@ Object.assign(APP, {
     return `<h1 tabindex="-1">${this._escapeHtml(heading)}</h1>
       ${(session.newlyMastered || []).map(item => `<p class="learn-mastered">🏆 You mastered ${this._escapeHtml(this._learnTitle(item))}: every skill, recalled again over time.</p>`).join('')}
       ${session.answers.length ? `<p>${right} of ${session.answers.length} right · +${session.xp || 0} XP</p>` : ''}
+      ${returns}
+      ${slipped.length ? `<div class="learn-panel"><h2>Worth another look</h2><ul class="learn-plain-list">${slipped.map(text => `<li>${this._escapeHtml(text)}</li>`).join('')}</ul></div>` : ''}
       ${pending.length && session.mode !== 'read' ? `<div class="learn-panel"><h2>Still to firm up</h2><ul class="learn-plain-list">${pending.map(index => `<li>${this._escapeHtml(entry.objectives[index])}</li>`).join('')}</ul></div>` : ''}
       ${recap}
       <div class="learn-actions">${next}
@@ -746,12 +808,19 @@ Object.assign(APP, {
   }
 });
 
-/* 1-4 pick an option on a lesson question. Enter follows the focused button. */
+/* 1-4 pick an option on a lesson question. Enter follows the focused button, or
+   goes on from a lesson page. */
 document.addEventListener('keydown', event => {
+  if (document.getElementById('feedback-modal')?.classList.contains('hidden') === false) return;
   if (APP._currentRoute() !== 'learn-session' || event.ctrlKey || event.metaKey || event.altKey) return;
   if (/^(input|textarea|select)$/i.test(event.target?.tagName || '')) return;
   const session = APP._learnSession;
   const step = session?.steps[session.index];
   const option = step?.options?.[Number(event.key) - 1];
   if (option && step.chosen === undefined) APP.answerLearnQuestion(option.index);
+  // The heading has the focus while a lesson page is read, so Enter turns it.
+  if (event.key === 'Enter' && step?.type === 'teach' && !event.target?.closest?.('button, a, summary')) {
+    event.preventDefault();
+    APP.nextLearnStep();
+  }
 });

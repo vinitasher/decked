@@ -16,9 +16,10 @@ import {
   lessonKey,
   planKey,
   readCachedJson,
+  topicOfQuestion,
   validatePlan
 } from '../../shared/learn.js';
-import { starterPlan } from '../../shared/starter-library.js';
+import { findStarter, similarStarters, starterPlan } from '../../shared/starter-library.js';
 
 const libraryPlan = async (env, id) => starterPlan(id) || readCachedJson(env, planKey(id));
 
@@ -31,22 +32,26 @@ async function writtenLessons(env, plan) {
 export async function onRequestGet(context) {
   const { request, env } = context;
   const params = new URL(request.url).searchParams;
-  const name = cleanConceptName(params.get('name'));
-  if (!name) return learnResponse({ error: 'Enter a concept name of up to 80 characters.', code: 'invalid_name' }, 400);
+  const typed = cleanConceptName(params.get('name'));
+  if (!typed) return learnResponse({ error: 'Enter a concept name of up to 80 characters.', code: 'invalid_name' }, 400);
   const level = Number(params.get('level') || 1);
   if (!Number.isInteger(level) || level < 1 || level > MAX_LEVEL) {
     return learnResponse({ error: 'Invalid level.', code: 'invalid_level' }, 400);
   }
 
+  // A path stored under the exact words wins over the topic they ask about.
+  const topic = topicOfQuestion(typed);
+  const stored = topic !== typed && await libraryPlan(env, goalIdForName(typed, level));
+  const name = stored ? typed : findStarter(topic) || topic;
   const id = goalIdForName(name, level);
-  const existing = await libraryPlan(env, id);
+  const existing = stored || await libraryPlan(env, id);
   if (existing) {
     return learnResponse(params.get('lessons') === '1'
       ? { ...existing, written: await writtenLessons(env, existing) } : existing);
   }
 
   const entitlement = await resolveEntitlement(env, request, 'learn');
-  if (!entitlement.pro) return learnResponse(PRO_REQUIRED, 403);
+  if (!entitlement.pro) return learnResponse({ ...PRO_REQUIRED, similar: similarStarters(name) }, 403);
   if (!env.OPENCODE_API_KEY || !env.WIKI_CACHE) return learnResponse({ error: 'Generation is not configured' }, 500);
 
   /* A deeper level continues from everything the earlier levels taught. */
