@@ -90,6 +90,11 @@ allowance:
   questions where the two answers differ are dropped. Lessons stored before
   this check are checked when a learner next opens them, at most one attempt an
   hour, which uses the AI provider even for a free learner.
+- When a skill is revised, the app asks for `lesson?...&more=1`. If the lesson has
+  no extra questions yet and the learner has Pro, up to three new ones per skill
+  are written and solved a second time, and only confirmed ones are added. That
+  is two or more provider calls, once per lesson, in the background. Everyone
+  then gets them from their next revision.
 - The ready-made paths live in `functions/shared/starters/` and never call the
   provider. Do not rename or reorder their concepts, objectives or questions
   after release: progress refers to them.

@@ -221,7 +221,7 @@ test('starter paths are complete, free and never call the provider', async () =>
         const response = await call(lessonRequest, `/api/learn/lesson?goal=${plan.id}&concept=${concept.id}`, { pro: false });
         const lesson = await response.json();
         assert.equal(lesson.checked, true, concept.id);
-        assert.equal(lesson.questions.length, concept.objectives.length * 3, `${concept.id} lost a question`);
+        assert.equal(lesson.questions.length, concept.objectives.length * 6, `${concept.id} lost a question`);
       }
     }
     assert.equal(calls.length, 0);
@@ -247,4 +247,42 @@ test('questions, other names and typing mistakes lead to a starter path', async 
   const cache = kv({ 'learn:v1:plan:what-is-life': JSON.stringify(plan) });
   const stored = await call(planRequest, '/api/learn/plan?name=What%20is%20life', { cache, pro: false });
   assert.equal((await stored.json()).id, 'what-is-life', 'a path under the exact words still opens');
+});
+
+test('revision adds checked questions to a lesson once, written by Pro and free for everyone', async () => {
+  const plan = validatePlan(rawPlan(), meta);
+  const concept = plan.concepts[2];
+  const lesson = { ...validateLesson(rawLesson(concept), concept), checked: true };
+  lesson.questions.splice(1, 1); // the check dropped question 0-1 earlier
+  const key = 'learn:v1:lesson:leaf-energy:light-reactions';
+  const cache = kv({ 'learn:v1:plan:leaf-energy': JSON.stringify(plan), [key]: JSON.stringify(lesson) });
+  const path = '/api/learn/lesson?goal=leaf-energy&concept=light-reactions&more=1';
+  const more = rawLesson(concept).questions.map(item => ({ ...item, prompt: `${item.prompt} In a new case?` }));
+  const answers = ['0-3', '0-4', '0-5', '1-3', '1-4', '1-5'].map((id, index) => ({ id, answer: more[index].correct }));
+  answers[4].answer = -1;
+  await withProvider([{ questions: [...more, lesson.questions[0]] }, { answers }], async calls => {
+    const before = await (await call(lessonRequest, path, { cache, pro: false })).json();
+    assert.deepEqual([before, calls.length], [lesson, 0], 'without Pro nothing is written');
+    const extended = await (await call(lessonRequest, path, { cache })).json();
+    assert.deepEqual(extended.questions.map(item => item.id),
+      ['0-0', '0-2', '1-0', '1-1', '1-2', '0-3', '0-4', '0-5', '1-3', '1-5'], 'ids go on and the unconfirmed one is gone');
+    assert.match(calls[0].body.messages[0].content, /Questions they have seen/);
+    assert.deepEqual(await (await call(lessonRequest, path, { cache, pro: false })).json(), extended);
+    assert.equal(calls.length, 2);
+  });
+});
+
+test('new questions that cannot be checked are not used', async () => {
+  const plan = validatePlan(rawPlan(), meta);
+  const concept = plan.concepts[2];
+  const lesson = { ...validateLesson(rawLesson(concept), concept), checked: true };
+  const cache = kv({ 'learn:v1:plan:leaf-energy': JSON.stringify(plan), 'learn:v1:lesson:leaf-energy:light-reactions': JSON.stringify(lesson) });
+  const more = rawLesson(concept).questions.map(item => ({ ...item, prompt: `${item.prompt} In a new case?` }));
+  await withProvider([{ questions: more }, 500], async calls => {
+    const path = '/api/learn/lesson?goal=leaf-energy&concept=light-reactions&more=1';
+    assert.deepEqual(await (await call(lessonRequest, path, { cache })).json(), lesson);
+    const attempts = calls.length;
+    await call(lessonRequest, path, { cache });
+    assert.equal(calls.length, attempts, 'not tried again on the next visit');
+  });
 });
