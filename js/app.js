@@ -2025,6 +2025,10 @@ const APP = {
 
   _setupKeyboard() {
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.getElementById('feedback-modal')?.classList.contains('hidden') === false) {
+        this.closeFeedbackModal();
+        return;
+      }
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
       const key = e.key;
       // 1-4 for option selection
@@ -2141,6 +2145,8 @@ const APP = {
     this.renderStudyCalendar();
     this.renderMasteryChart();
     this.renderLearnStats?.();
+    // Someone learning only other subjects has nothing to read here.
+    document.getElementById('system-design-stats')?.classList[this._practicesSystemDesign() ? 'remove' : 'add']('hidden');
     const total = this._studiedCardIds().size;
     const mastered = Object.keys(this.profile.topicScores).filter(t => this.isTopicMastered(t)).length;
     const totalTopics = this._studiedTopics().size;
@@ -2148,7 +2154,7 @@ const APP = {
     if (statsEl) {
       statsEl.innerHTML = `
         <strong>System design practice</strong><br>
-        Cards: ${total} studied, ${this.profile.totalAnswered} answered, ${Math.round(100 * this.profile.totalCorrect / Math.max(1, this.profile.totalAnswered))}% correct<br>
+        Cards: ${total} in your deck, ${this.profile.totalAnswered} answered, ${Math.round(100 * this.profile.totalCorrect / Math.max(1, this.profile.totalAnswered))}% correct<br>
         Topics: ${mastered} / ${totalTopics} mastered (${Math.round(100 * mastered / totalTopics)}%)<br>
         Sessions: ${this.profile.totalSessions}<br>
         Best streak: ${this.profile.streaks.best} days
@@ -2244,8 +2250,7 @@ const APP = {
     // topic coverage heatmap over the studied set (seed + reviewed cards)
     const heatEl = document.getElementById('coverage-heatmap');
     if (!heatEl) return;
-    heatEl.innerHTML = '<h2>Coverage Heatmap</h2><div class="heatmap">';
-    for (const t of topics) {
+    const cells = topics.map(t => {
       const cardsInTopic = [...this._studiedCardIds()].filter(id => {
         const card = this._resolveCardContent(id);
         return card && card.topic === t;
@@ -2255,9 +2260,9 @@ const APP = {
       const mastered = this.isTopicMastered(t);
       const color = mastered ? colors.mastered : colors[level];
       const label = formatPrerequisiteLabel(t);
-      heatEl.innerHTML += `<div class="heatmap-cell" style="background:${color}" title="${label}: ${cardsInTopic} cards${mastered ? ' ✓mastered' : ''}">${label}</div>`;
-    }
-    heatEl.innerHTML += '<div class="heatmap-label">Topic coverage by studied card count & mastery</div></div>';
+      return `<div class="heatmap-cell" style="background:${color}" title="${label}: ${cardsInTopic} cards${mastered ? ' ✓mastered' : ''}">${label}</div>`;
+    });
+    heatEl.innerHTML = `<h2>Coverage Heatmap</h2><div class="heatmap">${cells.join('')}<div class="heatmap-label">Topic coverage by number of cards and mastery</div></div>`;
   },
 
   /* ——— Card Authoring ——— */
@@ -2377,7 +2382,9 @@ const APP = {
     if (!toast) return;
     toast.innerHTML = this._escapeHtml(message);
     toast.className = 'toast show';
-    setTimeout(() => { toast.className = 'toast'; }, 4000);
+    // An earlier message must not hide this one early.
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => { toast.className = 'toast'; }, 4000);
   },
 
   _gameAward(key, event) {
@@ -2536,11 +2543,11 @@ const APP = {
       const step = this._learnStep(goal);
       if (step.type !== 'learn') continue;
       const concept = goal.concepts.find(item => item.id === step.conceptId);
-      return { label: `${this._learnTitle(goal)}: ${concept.title}`, run: () => this.continueLearnGoal(goal.id) };
+      return { label: `${this._learnVerb(concept.id)} ${concept.title} (${this._learnTitle(goal)})`, run: () => this.continueLearnGoal(goal.id) };
     }
     if (cards) return reviseCards;
     if (this._learning && !this._practicesSystemDesign()) {
-      return { label: goals.length ? 'Pick something new to learn' : 'Pick something to learn', run: () => this._chooseConcept() };
+      return { label: goals.length ? 'You’re caught up. Pick something new to learn' : 'Pick something to learn', run: () => this._chooseConcept() };
     }
     const game = this._game();
     const quest = game && this._dailyQuests(game).items.find(item => !item.done);
@@ -3113,12 +3120,7 @@ const APP = {
         earned.add(def.id);
         console.log(`🏆 Achievement unlocked: ${def.label}`);
         // show inline toast
-        const toast = document.getElementById('achievement-toast');
-        if (toast) {
-          toast.innerHTML = `🏆 ${def.label}: ${def.desc}`;
-          toast.className = 'toast show';
-          setTimeout(() => toast.className = 'toast', 4000);
-        }
+        this._gameToast(`🏆 ${def.label}: ${def.desc}`);
       }
     }
     this.profile.achievements = [...earned];
@@ -4575,6 +4577,7 @@ const APP = {
     const topics = ['caching', 'queues', 'databases', 'consensus', 'api-design', 'loadbalancing'];
     const labels = { caching: 'Cache', queues: 'Queue', databases: 'DB', consensus: 'Consensus', 'api-design': 'API', loadbalancing: 'LB' };
     const n = topics.length;
+    const labelColor = globalThis.getComputedStyle?.(canvas).getPropertyValue('--muted-text').trim() || '#666';
     ctx.clearRect(0, 0, size, size);
 
     // background grid
@@ -4593,7 +4596,8 @@ const APP = {
     ctx.beginPath();
     for (let i = 0; i <= n; i++) {
       const t = topics[i % n];
-      const score = Math.max(0, Math.min(1, Number(this.getTopicScore(t)) || 0));
+      // A topic nobody practiced has no score yet, only a neutral start value.
+      const score = this.profile.topicScores?.[t] ? Math.max(0, Math.min(1, Number(this.getTopicScore(t)) || 0)) : 0;
       const angle = (Math.PI * 2 * i / n) - Math.PI / 2;
       const x = cx + Math.cos(angle) * r * score;
       const y = cy + Math.sin(angle) * r * score;
@@ -4607,7 +4611,7 @@ const APP = {
       const angle = (Math.PI * 2 * i / n) - Math.PI / 2;
       const lx = cx + Math.cos(angle) * (r + 20);
       const ly = cy + Math.sin(angle) * (r + 20);
-      ctx.fillStyle = '#666'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = labelColor; ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(labels[topics[i]], lx, ly);
     }
   },

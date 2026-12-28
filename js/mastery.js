@@ -35,6 +35,9 @@ const MASTERY = Object.freeze({
   // session that is only review.
   WARMUP_REVIEWS: 4,
   REVIEW_SESSION: 12,
+  // Reviews a day or more away come due this much earlier in the day, so that
+  // someone who studies at the same hour finds them together, not one by one.
+  EARLY_REVIEW_MS: 3 * 3600000,
   // Times one session repeats a missed objective before leaving it for later.
   MAX_RETRIES: 2,
   MAX_GOALS: 30
@@ -284,7 +287,8 @@ function recordObjectiveAnswer(entry, objective, { correct, questionId, check = 
       const next = SRS.nextState(MASTERY.GRADE, result.stability, result.difficulty);
       result.stability = Math.max(check ? MASTERY.CHECK_STABILITY : MASTERY.MIN_STABILITY, next.stability);
       result.difficulty = next.difficulty;
-      result.nextReviewAt = now + SRS.nextInterval(MASTERY.GRADE, result.stability, result.difficulty) * 86400000;
+      const wait = SRS.nextInterval(MASTERY.GRADE, result.stability, result.difficulty) * 86400000;
+      result.nextReviewAt = now + (wait >= 86400000 ? wait - MASTERY.EARLY_REVIEW_MS : wait);
     }
   } else {
     result.wrong++;

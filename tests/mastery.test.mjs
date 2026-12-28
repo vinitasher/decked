@@ -153,3 +153,13 @@ test('stored state survives a round trip and corrupt state is dropped', () => {
   });
   assert.deepEqual(plain(bad), { goals: [], concepts: { good: { goalId: 'g', title: 'good', objectives: ['x'], results: [null] } } });
 });
+
+test('someone who studies at the same hour finds yesterday’s reviews due', () => {
+  const { state, goal } = start();
+  const entry = m.ensureConcept(state, goal, plan.concepts[0].id);
+  // Just over a day away: due a little early rather than an hour too late.
+  entry.results[0] = { streak: 2, spaced: 0, right: 2, wrong: 0, stability: 0.44, difficulty: 0.5, nextReviewAt: T0, asked: [] };
+  m.recordObjectiveAnswer(entry, 0, { correct: true, now: T0 });
+  assert.ok(entry.results[0].nextReviewAt < T0 + DAY);
+  assert.ok(entry.results[0].nextReviewAt > T0 + DAY - m.MASTERY.EARLY_REVIEW_MS - 1);
+});

@@ -46,6 +46,8 @@ function createApp({ planResponse = [200, plan] } = {}) {
   app.profile = app._emptyProfile('dev:test');
   app.renderDeckStats = () => {};
   const setPlan = name => vm.runInContext(`currentPlan = '${name}'; currentPlanKnown = true;`, context);
+  const session = new Map();
+  context.sessionStorage = { getItem: k => session.get(k) ?? null, setItem: (k, v) => session.set(k, String(v)), removeItem: k => session.delete(k) };
   return { app, element, store, setPlan };
 }
 
@@ -161,4 +163,49 @@ test('a saved lesson from before answers were checked is loaded again', async ()
   store.set(key, JSON.stringify({ ...old, checked: true }));
   app._lessonRequests.clear();
   assert.equal((await app._loadLesson('photosynthesis', 'light-energy')).title, 'old copy');
+});
+
+test('a reload in the middle of a lesson goes on with that lesson', async () => {
+  const { app } = createApp();
+  await app.startGoal('photosynthesis');
+  await app.continueLearnGoal('photosynthesis');
+  app.nextLearnStep();
+  const step = app._learnSession.steps[1];
+  app.answerLearnQuestion(step.question.correct);
+  app._learnSession = null;
+  app.resumeLearnSession();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(app._learnSession.conceptId, 'light-energy');
+  assert.deepEqual([...app._learnSession.steps].map(item => item.type), ['teach', 'question', 'question', 'question'],
+    'the skill already answered needs only its recap');
+  app.leaveLearnSession();
+  app.resumeLearnSession();
+  assert.equal(app._learnSession, null, 'a lesson the learner left stays closed');
+});
+
+test('reaching the daily limit explains itself instead of closing the lesson', async () => {
+  const { app, element, setPlan } = createApp();
+  setPlan('free');
+  await app.startGoal('photosynthesis');
+  await app.continueLearnGoal('photosynthesis');
+  app.nextLearnStep();
+  app._freeQuestionsUsed = () => 100;
+  app.answerLearnQuestion(0);
+  assert.match(element('learn-session-content').innerHTML, /all 100 free questions for today/);
+  assert.equal(app._learnSession.answers.length, 0);
+  await app.startLearnConcept('photosynthesis', 'light-energy');
+  assert.match(element('learn-session-content').innerHTML, /all 100 free questions for today/);
+});
+
+test('a revision ends with what slipped and what is next', async () => {
+  const { app, element } = createApp();
+  await app.startGoal('photosynthesis');
+  await app.continueLearnGoal('photosynthesis');
+  play(app);
+  for (const result of app._learning().concepts['light-energy'].results) result.nextReviewAt = 0;
+  await app.startLearnReview();
+  play(app, (_, n) => n !== 0);
+  const html = element('learn-session-content').innerHTML;
+  assert.match(html, /Worth another look/);
+  assert.match(html, /onclick="APP\.play\(\)"/);
 });

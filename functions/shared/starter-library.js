@@ -17,7 +17,41 @@ import photosynthesis from './starters/photosynthesis.js';
 const STARTERS = new Map([photosynthesis, bayesTheorem, musicalScales]
   .map(starter => [goalIdForName(starter.name), starter]));
 
+/* Other names for a starter path. */
+const ALIASES = {
+  photosynthesis: ['photosynthetic process'],
+  'bayes-theorem': ['bayes', 'bayes rule', 'bayes law', 'bayesian inference', 'bayesian probability'],
+  'musical-scales': ['musical scale', 'music scales', 'music scale', 'major and minor scales']
+};
+
 export const STARTER_NAMES = [...STARTERS.values()].map(starter => starter.name);
+
+/* The starter path that a typed name means, or null. */
+export function findStarter(name) {
+  const id = goalIdForName(name);
+  const found = [...STARTERS.keys()].find(starter => starter === id
+    || ALIASES[starter].some(alias => goalIdForName(alias) === id));
+  return found ? STARTERS.get(found).name : null;
+}
+
+/* Edits (insert, delete, replace) that turn one word into the other. */
+function editDistance(a, b) {
+  let row = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    row = next;
+  }
+  return row[b.length];
+}
+
+/* Starter paths whose name is a typing mistake away from `name`. */
+export function similarStarters(name) {
+  const id = goalIdForName(name);
+  return [...STARTERS].filter(([starter]) => editDistance(id, starter) <= 3).map(([, starter]) => starter.name);
+}
 
 export function starterPlan(goalId) {
   const starter = STARTERS.get(goalId);

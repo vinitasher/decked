@@ -95,6 +95,12 @@ allowance:
   after release: progress refers to them.
 - Without Pro, a path shows which lessons are written, and Continue only offers
   those.
+- A question such as "What is photosynthesis?" opens the path for its topic, and
+  a misspelled name suggests the ready-made path it resembles.
+- Reloading in the middle of a lesson goes on with it. At the daily limit the
+  lesson says so and keeps every answer.
+- Reviews a day or more away come due three hours early, so that someone who
+  studies at the same hour each day finds them together.
 
 **Game loop** ([PRD](PRDs/gamified-learning-loop.md)):
 - The home screen leads with one **Continue** action that names what is next,

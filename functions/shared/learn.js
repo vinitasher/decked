@@ -59,6 +59,17 @@ export function cleanConceptName(raw) {
   return name;
 }
 
+/* "What is photosynthesis?" asks for photosynthesis. English only; any other
+   wording is kept as it is. */
+export function topicOfQuestion(name) {
+  const topic = name
+    .replace(/^how (?:does |do )?(.+?) works?(?=[\s?.!]*$)/i, '$1')
+    .replace(/^(?:what(?:'s|’s| is| are)|explain|define|teach me(?: about)?|learn(?: about)?|(?:an )?introduction to|understanding)\s+/i, '')
+    .replace(/^(?:the|an?)\s+(?=\S+\s*$)/i, '')
+    .replace(/[\s?.!]+$/, '');
+  return /[\p{L}\p{N}]/u.test(topic) ? topic : name;
+}
+
 /* "C++" and "C#" must not collapse onto "c". */
 export function goalIdForName(name, level = 1) {
   const slug = String(name)

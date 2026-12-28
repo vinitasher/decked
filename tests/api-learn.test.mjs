@@ -234,3 +234,17 @@ test('a library path says which of its lessons exist', async () => {
   const body = await (await call(planRequest, '/api/learn/plan?name=leaf%20energy&lessons=1', { cache, pro: false })).json();
   assert.deepEqual(body.written, ['light-energy']);
 });
+
+test('questions, other names and typing mistakes lead to a starter path', async () => {
+  const ask = async name => (await call(planRequest, `/api/learn/plan?name=${encodeURIComponent(name)}`, { pro: false })).json();
+  for (const [name, id] of [
+    ['What is photosynthesis?', 'photosynthesis'], ['How does photosynthesis work?', 'photosynthesis'],
+    ['bayes', 'bayes-theorem'], ['Introduction to musical scales', 'musical-scales']
+  ]) assert.equal((await ask(name)).id, id, name);
+  assert.deepEqual((await ask('Photosyntesis')).similar, ['Photosynthesis']);
+  assert.deepEqual((await ask('The French Revolution')).similar, []);
+  const plan = validatePlan(rawPlan(), { id: 'what-is-life', name: 'What is life' });
+  const cache = kv({ 'learn:v1:plan:what-is-life': JSON.stringify(plan) });
+  const stored = await call(planRequest, '/api/learn/plan?name=What%20is%20life', { cache, pro: false });
+  assert.equal((await stored.json()).id, 'what-is-life', 'a path under the exact words still opens');
+});
