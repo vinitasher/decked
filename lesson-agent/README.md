@@ -69,7 +69,7 @@ The `teaching` judge scores clarity. It stays report-only until it agrees with h
 
 [`lesson-evals.yml`](../.github/workflows/lesson-evals.yml) runs when lesson code changes. It costs nothing: it runs the tests and scores the saved outputs of the last live run again. It fails when the lesson code changed after that run.
 
-To run the real models, add the label `live-evals` to the pull request. Expect roughly $2 to $5. One dataset run cannot pass $4, and `evals/spend.jsonl` keeps all recorded live runs under $25. A run whose outputs are never committed is not counted there. When it finishes, download its `live-evals` artifact into `lesson-agent/evals/` and commit it.
+To run the real models, add the label `live-evals` to an open pull request, or choose "Run workflow" on the [Lesson evals](https://github.com/vinitasher/decked/actions/workflows/lesson-evals.yml) page. Expect roughly $2 to $5. One dataset run cannot pass $4, and `evals/spend.jsonl` keeps all recorded live runs under $25. A run whose outputs are never committed is not counted there. When it finishes, download its `live-evals` artifact into `lesson-agent/evals/` and commit it.
 
 ### Settling a dispute
 

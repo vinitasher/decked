@@ -1,9 +1,10 @@
 name: Lesson evals
 
 # Every pull request that touches lessons: checks that need no key and cost
-# nothing. Adding the label "live-evals" also runs the real models, which costs
-# money. See lesson-agent/README.md.
+# nothing. The real models, which cost money, run only when someone adds the label
+# "live-evals" to a pull request or starts this workflow by hand. See lesson-agent/README.md.
 on:
+  workflow_dispatch:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, labeled]
@@ -52,7 +53,7 @@ jobs:
 
   live:
     name: Live run
-    if: github.event.action == 'labeled' && github.event.label.name == 'live-evals'
+    if: github.event_name == 'workflow_dispatch' || (github.event.action == 'labeled' && github.event.label.name == 'live-evals')
     runs-on: ubuntu-latest
     timeout-minutes: 240
     concurrency:
