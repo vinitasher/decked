@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs the datasets named as arguments, or all of them, with real models and
 # saves the outputs. Spends money: at most cost.max_usd in evals.yaml per
-# dataset, and never past the approved total in cli.py. Run it from lesson-agent/ with OPENCODE_API_KEY set.
+# dataset, and never past the approved total in cli.py. Run it from
+# lesson-agent/ with OPENCODE_API_KEY set.
 set -Eeuo pipefail
 
 MAX_PER_DATASET=4.0
@@ -9,7 +10,7 @@ failed=0
 mkdir -p evals/saved
 
 datasets=("$@")
-(($#)) || datasets=(lessons-agent)
+(($#)) || datasets=(answers-decked answers-second-model answers-second-model-calculator lessons-decked lessons-agent)
 
 uv run decked-lessons probe
 
