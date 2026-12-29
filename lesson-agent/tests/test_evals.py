@@ -92,7 +92,7 @@ def lessons(arbiter_wrong: dict[str, int]) -> Reply:
             plans = [json.loads(p.read_text(encoding="utf-8")) for p in (EVALS / "plans").glob("*.json")]
             assert PLAN in plans
             return raw_lesson(next(c for p in plans for c in p["concepts"] if f'This step: "{c["title"]}"' in text))
-        return solve_all(body, arbiter_wrong if model == "kimi-k3" else None)
+        return solve_all(body, arbiter_wrong if model == "kimi-k3.1-pro" else None)
 
     return reply
 
@@ -107,7 +107,7 @@ async def test_both_writers_are_marked_by_a_third_model(
     assert good.metrics["first_try"].mean == 1.0
     bad, fake = await evaluate(f"lessons-{writer}", lessons({"Objective 0, question 1?": 3}), 1)
     assert bad.metrics["keys_confirmed"].mean == 0.0
-    assert fake.calls[-1][1] == "kimi-k3"
+    assert fake.calls[-1][1] == "kimi-k3.1-pro"
     record = bad.cases[0].record
     assert record is not None
     (disputed,) = [r for r in record.data["arbiter"] if not r["agrees"]]

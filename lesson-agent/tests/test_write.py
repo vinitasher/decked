@@ -89,8 +89,8 @@ def test_a_goal_cannot_leave_the_library() -> None:
 
 
 async def test_probe_reports_each_model(capsys: pytest.CaptureFixture[str]) -> None:
-    fake = FakeOpenCode(lambda model, _: 400 if model == "kimi-k3" else "ok")
+    fake = FakeOpenCode(lambda model, _: 400 if model == "kimi-k3.1-pro" else "ok")
     assert await cli.probe(opencode(fake)) == 1
     out = capsys.readouterr().out
     assert out.count(": ok") == 2
-    assert "::error::opencode:kimi-k3" in out
+    assert "::error::opencode:kimi-k3.1-pro" in out

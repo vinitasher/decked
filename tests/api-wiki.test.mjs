@@ -141,7 +141,12 @@ test('wiki endpoint rejects an entry that violates the schema without caching', 
   const models = [];
   globalThis.fetch = async (_url, options) => {
     providerCalls++;
-    models.push(JSON.parse(options.body).model);
+    const { model, thinking, reasoning_effort } = JSON.parse(options.body);
+    models.push(model);
+    // OpenCode Go answers 400 to `thinking` on a GPT model.
+    assert.deepEqual([thinking, reasoning_effort], providerCalls === 1
+      ? [undefined, 'low']
+      : [{ type: 'disabled' }, undefined]);
     return Response.json({ choices: [{ message: { content: JSON.stringify(bad) } }] });
   };
   try {

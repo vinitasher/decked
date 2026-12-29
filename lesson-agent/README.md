@@ -69,7 +69,7 @@ The `teaching` judge scores clarity. It stays report-only until it agrees with h
 
 [`lesson-evals.yml`](../.github/workflows/lesson-evals.yml) runs when lesson code changes. It costs nothing: it runs the tests and scores the saved outputs of the last live run again. It fails when the lesson code changed after that run.
 
-To run the real models, add the label `live-evals` to the pull request. Expect roughly $2 to $5. One dataset run cannot pass $4, and `evals/spend.jsonl` keeps all recorded live runs under $25. A run whose outputs are never committed is not counted there. When it finishes, download its `live-evals` artifact into `lesson-agent/evals/` and commit it.
+To run the real models, add the label `live-evals` to an open pull request, or choose "Run workflow" on the [Lesson evals](https://github.com/vinitasher/decked/actions/workflows/lesson-evals.yml) page. A full run costs roughly $1 at list prices. It draws on the same OpenCode Go allowance as the live site, and some models use that up several times faster than their list price: the run prints the factor for each model. Go stops answering for the rest of a five-hour window once 20% of the monthly allowance is used in it, so run a few datasets at a time if the plan is small. One dataset run cannot pass $4, and `evals/spend.jsonl` keeps all recorded live runs under $25. When it finishes, it commits its outputs to the branch. A run on `main` only keeps them as the `live-evals` artifact, to be downloaded into `lesson-agent/evals/` and committed. A run whose outputs are never committed is not counted in the $25.
 
 ### Settling a dispute
 

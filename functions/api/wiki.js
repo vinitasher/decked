@@ -7,7 +7,8 @@ import {
   API_MODEL_SEQUENCE,
   OPENCODE_CHAT_URL,
   newOpencodeSessionId,
-  opencodeHeaders
+  opencodeHeaders,
+  thinkingOptions
 } from '../shared/model-routing.js';
 import { ensureGeneratedSandbox } from '../shared/generated-sandbox-service.js';
 
@@ -109,7 +110,7 @@ export async function onRequest(context) {
             messages: [{ role: 'user', content: buildPrompt(topic) }],
             max_tokens: 2048,
             temperature: 0.6,
-            thinking: { type: 'disabled' }
+            ...thinkingOptions(API_MODEL_SEQUENCE[attempt])
           }),
           signal: controller.signal
         });
