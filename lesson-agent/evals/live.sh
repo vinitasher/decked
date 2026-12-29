@@ -8,7 +8,7 @@ MAX_PER_DATASET=4.0
 failed=0
 mkdir -p evals/saved
 
-uv run decked-lessons probe
+node --no-warnings evals/diagnose.mjs; exit 1
 
 for dataset in answers-decked answers-second-model answers-second-model-calculator lessons-decked lessons-agent; do
   uv run decked-lessons budget "$MAX_PER_DATASET"
