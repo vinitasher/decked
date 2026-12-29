@@ -9,7 +9,7 @@ failed=0
 mkdir -p evals/saved
 
 datasets=("$@")
-(($#)) || datasets=(answers-decked answers-second-model answers-second-model-calculator lessons-decked)
+(($#)) || datasets=(lessons-agent)
 
 uv run decked-lessons probe
 
