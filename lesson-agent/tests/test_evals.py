@@ -32,7 +32,7 @@ async def test_the_case_files_are_up_to_date_and_alter_every_question_once() -> 
     rows = load_cases(EVALS / "answers-decked.jsonl")
     altered = [(c.data["lesson"], q) for c in rows for q in c.data.get("altered", {})]
     assert len(altered) == len(set(altered)) == len(await right_answers())
-    assert len(rows) == 26
+    assert len(rows) == 26 + len(list((EVALS / "mistakes").glob("*.json")))
     assert set(cases.CHECKS) == {"decked", "second-model", "second-model-calculator"}
 
 
