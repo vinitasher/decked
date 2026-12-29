@@ -1,0 +1,757 @@
+{
+  "schema": "tern-eval-report/1",
+  "run_id": "9c57fd1edee7",
+  "dataset": "answers-second-model-calculator",
+  "target": "decked",
+  "started_at_millis": 1798530235838,
+  "duration_millis": 32599,
+  "passed": true,
+  "pass_rate": 0.9615384615384616,
+  "cost_usd": 0.042302699999999985,
+  "baseline_run_id": null,
+  "skipped_evaluators": {},
+  "metrics": {
+    "altered_key_caught": {
+      "mean": 1.0,
+      "n": 26,
+      "not_applicable": 0,
+      "pass_mark": 1.0,
+      "method": "deterministic",
+      "baseline": null,
+      "delta": null
+    },
+    "check_ran": {
+      "mean": 1.0,
+      "n": 26,
+      "not_applicable": 0,
+      "pass_mark": 1.0,
+      "method": "deterministic",
+      "baseline": null,
+      "delta": null
+    },
+    "good_question_kept": {
+      "mean": 0.9935897435897435,
+      "n": 26,
+      "not_applicable": 0,
+      "pass_mark": 1.0,
+      "method": "deterministic",
+      "baseline": null,
+      "delta": null
+    },
+    "real_mistake_caught": {
+      "mean": null,
+      "n": 0,
+      "not_applicable": 26,
+      "pass_mark": 1.0,
+      "method": "deterministic",
+      "baseline": null,
+      "delta": null
+    }
+  },
+  "gate": [
+    {
+      "metric": "altered_key_caught",
+      "threshold": 0.9,
+      "actual": 1.0,
+      "passed": true,
+      "gating": true,
+      "note": ""
+    },
+    {
+      "metric": "check_ran",
+      "threshold": 1.0,
+      "actual": 1.0,
+      "passed": true,
+      "gating": true,
+      "note": ""
+    },
+    {
+      "metric": "good_question_kept",
+      "threshold": 0.95,
+      "actual": 0.9935897435897435,
+      "passed": true,
+      "gating": true,
+      "note": ""
+    }
+  ],
+  "cases": [
+    {
+      "id": "photosynthesis/photosynthesis-inputs-and-outputs/a",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "photosynthesis/photosynthesis-inputs-and-outputs/b",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "photosynthesis/chloroplasts-and-energy-carriers/a",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "photosynthesis/chloroplasts-and-energy-carriers/b",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "photosynthesis/light-reactions-of-photosynthesis/a",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "photosynthesis/light-reactions-of-photosynthesis/b",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "photosynthesis/calvin-cycle-of-photosynthesis/a",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "photosynthesis/calvin-cycle-of-photosynthesis/b",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "photosynthesis/photosynthesis-as-a-whole/a",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "photosynthesis/photosynthesis-as-a-whole/b",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "bayes-theorem/probability-as-a-share/a",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "bayes-theorem/probability-as-a-share/b",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "bayes-theorem/conditional-probability-direction/a",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "bayes-theorem/conditional-probability-direction/b",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "bayes-theorem/bayes-theorem-formula/a",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "bayes-theorem/bayes-theorem-formula/b",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "bayes-theorem/bayes-theorem-in-practice/a",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "bayes-theorem/bayes-theorem-in-practice/b",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "musical-scales/octaves-and-semitones/a",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "musical-scales/octaves-and-semitones/b",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "musical-scales/major-scale-pattern/a",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "musical-scales/major-scale-pattern/b",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "musical-scales/natural-and-harmonic-minor/a",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "musical-scales/natural-and-harmonic-minor/b",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "musical-scales/scales-and-keys/a",
+      "passed": false,
+      "error": null,
+      "failed_metrics": [
+        "good_question_kept"
+      ],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 0.8333333333333334,
+          "comment": "missed ['1-0']"
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 2, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "musical-scales/scales-and-keys/b",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 2, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 2, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    }
+  ]
+}
