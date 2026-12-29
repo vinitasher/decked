@@ -123,6 +123,7 @@ test('sandbox endpoint validates, caches, and charges one fresh definition', asy
   const provider = withProvider((_url, options) => {
     const body = JSON.parse(options.body);
     assert.equal(body.max_tokens, 4096);
+    assert.deepEqual([body.model, body.thinking, body.reasoning_effort], ['gpt-5.6-luna', undefined, 'low']);
     assert.match(body.messages[0].content, /application owns the simulator/i);
     assert.match(body.messages[0].content, /Do not return JavaScript, formulas, code, HTML, URLs, vendor capacity claims/i);
     assert.match(body.messages[0].content, /learnerProblems/);

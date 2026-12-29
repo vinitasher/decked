@@ -21,6 +21,14 @@ export const CLI_MODEL_SEQUENCE = [
 export const OPENCODE_CHAT_URL = 'https://opencode.ai/zen/go/v1/chat/completions';
 export const OPENCODE_USER_AGENT = 'decked/1.0';
 
+/* The request fields that keep a model from thinking at length. OpenCode Go
+   answers 400 when a GPT model is sent `thinking`; those take an effort. */
+export function thinkingOptions(model) {
+  return model.startsWith('gpt-')
+    ? { reasoning_effort: 'low' }
+    : { thinking: { type: 'disabled' } };
+}
+
 export function newOpencodeSessionId() {
   return `decked-${crypto.randomUUID()}`;
 }

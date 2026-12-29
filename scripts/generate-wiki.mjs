@@ -6,7 +6,7 @@
    prerequisiteTopic, and the production card cache.
 
    Provider: opencode zen API (gpt-5.6-luna first, deepseek-v4.1-flash fallback,
-   thinking disabled — same configuration as the card generator). Requests run
+   little or no thinking — same configuration as the card generator). Requests run
    3-at-a-time with one retry each; results are validated against the wiki
    schema before write.
 
@@ -20,7 +20,8 @@ import {
   API_MODEL_SEQUENCE,
   OPENCODE_CHAT_URL,
   newOpencodeSessionId,
-  opencodeHeaders
+  opencodeHeaders,
+  thinkingOptions
 } from '../functions/shared/model-routing.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -75,7 +76,7 @@ async function callModel(prompt, model, timeoutMs = 45000, sessionId = newOpenco
         messages: [{ role: 'user', content: prompt }],
         max_tokens: 2048,
         temperature: 0.6,
-        thinking: { type: 'disabled' }
+        ...thinkingOptions(model)
       }),
       signal: controller.signal
     });

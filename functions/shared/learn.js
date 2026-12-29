@@ -11,7 +11,8 @@ import {
   OPENCODE_CHAT_URL,
   PRIMARY_MODEL,
   newOpencodeSessionId,
-  opencodeHeaders
+  opencodeHeaders,
+  thinkingOptions
 } from './model-routing.js';
 
 export const LEARN_PREFIX = 'learn:v1:';
@@ -394,7 +395,7 @@ export async function generateValidJson(env, prompt, validate, deadline = Date.n
           messages: [{ role: 'user', content: prompt }],
           max_tokens: 8192,
           temperature: 0.4,
-          thinking: { type: 'disabled' }
+          ...thinkingOptions(model)
         }),
         signal: AbortSignal.timeout(Math.min(ATTEMPT_TIMEOUT_MS, remaining))
       });

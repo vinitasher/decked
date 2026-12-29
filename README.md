@@ -720,7 +720,9 @@ OpenCode Go fallback when the primary attempt fails validation or the provider
 is unavailable. Further retries remain on the fallback model.
 Every OpenCode Go request sends the `decked/1.0` user agent and an
 `x-opencode-session` id shared by one card's attempts; Go rejects chat
-requests without that header (`400 MissingSessionID`).
+requests without that header (`400 MissingSessionID`). `thinkingOptions` in
+`functions/shared/model-routing.js` picks the reasoning field for each model: Go
+also answers 400 when a GPT model is sent `thinking`.
 Each generation attempt designates a uniformly selected correct letter from
 A-D, and model output is rejected unless it follows that prompt contract.
 
