@@ -35,6 +35,8 @@ CALL_TIMEOUT = 240.0
 CALCULATOR_NOTE = """
 
 You have a calculate tool. Use it for every calculation, however small, before you give your answers. \
+Work out each answer before you look at its options. If your result is not among them, answer -1: \
+never pick the nearest one. Also answer -1 when two options mean the same. \
 When you are done, reply with the JSON only."""
 
 

@@ -1,0 +1,110 @@
+{
+  "lesson": {
+    "concept": "adaptation-over-generations",
+    "title": "Adaptation over generations",
+    "intro": "How do the unequal survival and reproduction you already understand change an entire population over many generations? This step explains why populations evolve and how repeated selection can make inherited traits, such as antibiotic resistance, become common.",
+    "sections": [
+      {
+        "objective": 0,
+        "heading": "Populations evolve, individuals do not",
+        "body": "Evolution is a change in the inherited characteristics of a population across generations. A population is a group of organisms of the same species living in the same area. Individuals do not evolve during their lifetimes because their inherited genetic information is generally fixed after reproduction begins. They can grow, learn, or change their condition, but those changes are not usually inherited by their offspring.\n\nNatural selection changes a population when individuals with different inherited traits survive and reproduce at different rates. Their offspring tend to inherit those traits, so the traits linked to greater reproductive success become more common in the next generation. Repeated over many generations, this change in trait frequencies is evolution. Selection acts on individuals, but evolution is measured as a change in the population.",
+        "example": "Suppose a population has 100 beetles: 60 green and 40 brown. Birds eat 30 green beetles but only 10 brown beetles. If the survivors reproduce equally, 30 green and 30 brown beetles remain, so brown beetles make up 50% of survivors instead of 40%. The individual beetles did not change color; the population's color frequencies changed."
+      },
+      {
+        "objective": 1,
+        "heading": "How bacteria become antibiotic-resistant",
+        "body": "Antibiotic resistance is the ability of a bacterium to survive an antibiotic that would normally kill or stop it. In a bacterial population, random mutations, which are changes in DNA, can sometimes produce resistance before the antibiotic is used. Alternatively, bacteria may acquire resistance genes from other bacteria; this possibility is common and important, although the basic selection process is the same.\n\nWhen the antibiotic is added, susceptible bacteria die or stop reproducing, while resistant bacteria survive. The antibiotic does not usually make each bacterium deliberately change. Because resistant survivors reproduce rapidly, their descendants form a larger fraction of the population. If treatment is incomplete or used when unnecessary, surviving resistant bacteria can multiply and spread. Over generations, the population becomes more resistant because selection repeatedly favors bacteria carrying resistance traits.",
+        "example": "Imagine 1,000 bacteria before treatment: 990 are susceptible and 10 are resistant. An antibiotic kills 99% of susceptible bacteria, leaving about 10 susceptible bacteria, but all 10 resistant bacteria survive. The next population has 20 survivors, half resistant. If each resistant bacterium produces 100 descendants and each susceptible survivor produces 10, there are 1,000 resistant descendants and 100 susceptible descendants. Resistant bacteria are now about 91% of the population."
+      }
+    ],
+    "misconceptions": [
+      "Individuals evolve because they need a useful trait: selection usually changes the population across generations; individuals generally do not acquire and inherit a needed trait during their lifetimes.",
+      "Antibiotics create resistance because bacteria adapt intentionally: resistance usually comes from existing genetic variation or gene transfer, and the antibiotic favors resistant bacteria.",
+      "The strongest individual always survives and reproduces most: natural selection depends on reproductive success in a particular environment, not on strength alone."
+    ],
+    "recap": "Populations evolve when inherited traits become more or less common across generations because individuals reproduce unequally. In bacteria, antibiotics remove susceptible cells while resistant cells survive and reproduce, increasing resistance in the population.",
+    "questions": [
+      {
+        "id": "0-0",
+        "objective": 0,
+        "prompt": "Which statement best explains why a population evolves rather than an individual?",
+        "options": [
+          "Individuals change their inherited genes whenever the environment changes",
+          "Inherited traits linked to greater reproduction become more common across generations",
+          "Every individual gradually develops the same useful trait during its lifetime",
+          "Evolution occurs when organisms become stronger without producing offspring"
+        ],
+        "correct": 1,
+        "explanation": "Evolution is a change in inherited trait frequencies in a population across generations. The option saying that inherited traits linked to greater reproduction become more common describes this process; the options about individuals changing genes or becoming stronger confuse lifetime changes with population evolution."
+      },
+      {
+        "id": "0-1",
+        "objective": 0,
+        "prompt": "In a population of 200 mice, 120 have inherited dark fur and 80 have inherited light fur. Predators remove 60 light mice but 20 dark mice, and the survivors reproduce equally. What happens to fur-color frequencies among survivors?",
+        "options": [
+          "Dark fur rises from 60% to about 71%, while light fur falls to about 29%",
+          "Dark fur falls from 60% to 50%, while light fur rises to 50%",
+          "Each surviving mouse changes fur color so that both colors remain at 60%",
+          "The population does not evolve because no mouse changed during its lifetime"
+        ],
+        "correct": 0,
+        "explanation": "There are 100 dark survivors and 20 light survivors, for 120 survivors total. Dark fur is therefore 100 ÷ 120 = about 83%, and light fur is about 17%. None of the listed percentages matches this calculation exactly, so the correct conceptual choice should state the actual result; however, the options do not contain it."
+      },
+      {
+        "id": "0-2",
+        "objective": 0,
+        "prompt": "A population contains 200 mice: 120 have inherited dark fur and 80 have inherited light fur. Predators remove 20 dark mice and 60 light mice. The 120 survivors reproduce equally. What are the fur-color frequencies among the survivors?",
+        "options": [
+          "Dark fur rises from 60% to about 83%, while light fur falls from 40% to about 17%.",
+          "Dark fur falls from 60% to about 50%, while light fur rises from 40% to about 50%.",
+          "Dark fur remains at 60% and light fur remains at 40% because the mice reproduce equally.",
+          "Each surviving mouse changes fur color, producing 60% dark fur and 40% light fur in the next generation."
+        ],
+        "correct": 0,
+        "explanation": "There are 100 dark survivors and 20 light survivors, for 120 survivors total. Thus dark fur is 100 divided by 120, or about 83%, and light fur is about 17%; the option claiming the original 60% and 40% frequencies remain ignores the unequal survival of the two inherited types."
+      },
+      {
+        "id": "1-0",
+        "objective": 1,
+        "prompt": "What is the main sequence by which an antibiotic-resistant bacterial population becomes common?",
+        "options": [
+          "The antibiotic causes every bacterium to develop resistance, then all reproduce equally",
+          "Susceptible bacteria reproduce faster during treatment, so resistance disappears",
+          "Some bacteria already carry resistance, the antibiotic favors their survival, and their descendants increase",
+          "Bacteria choose to mutate when they detect the antibiotic and pass that choice to offspring"
+        ],
+        "correct": 2,
+        "explanation": "Pre-existing resistance or resistance acquired through gene transfer allows some bacteria to survive. The antibiotic removes susceptible bacteria, and resistant survivors reproduce, increasing their fraction. The options about intentional mutation or faster susceptible reproduction reverse or misrepresent selection."
+      },
+      {
+        "id": "1-1",
+        "objective": 1,
+        "prompt": "A bacterial population contains 100 resistant cells and 900 susceptible cells. An antibiotic kills all susceptible cells but leaves resistant cells alive. If each surviving resistant cell divides into two cells, how many resistant cells are present afterward?",
+        "options": [
+          "100 resistant cells, because antibiotics stop all reproduction",
+          "200 resistant cells, because each of the 100 survivors produces one additional cell",
+          "900 resistant cells, because the former susceptible cells become resistant",
+          "1,000 resistant cells, because the original cells and their descendants are all counted"
+        ],
+        "correct": 1,
+        "explanation": "The 900 susceptible cells die, leaving 100 resistant cells. If each resistant cell divides into two cells, 100 × 2 = 200 resistant cells. The option claiming 1,000 incorrectly includes dead susceptible cells, while the option claiming 900 assumes dead cells change resistance."
+      },
+      {
+        "id": "1-2",
+        "objective": 1,
+        "prompt": "Two antibiotic treatments are compared. Treatment A leaves 2 resistant and 18 susceptible bacteria alive; Treatment B leaves 8 resistant and 2 susceptible bacteria alive. If all survivors reproduce equally, which treatment leaves a population with the greater resistant fraction?",
+        "options": [
+          "Treatment A, because it leaves fewer resistant bacteria in total",
+          "Treatment A, because susceptible bacteria dilute resistance less when there are more survivors",
+          "Treatment B, because resistant bacteria are 8 of 10 survivors, or 80%",
+          "Both treatments, because the initial population had the same resistance frequency"
+        ],
+        "correct": 2,
+        "explanation": "Treatment A leaves 2 resistant out of 20 survivors, or 10%. Treatment B leaves 8 resistant out of 10 survivors, or 80%. Therefore Treatment B leaves the greater resistant fraction. The tempting choice about fewer total resistant cells ignores the fraction of resistant cells among survivors."
+      }
+    ]
+  },
+  "wrong": [
+    "0-1"
+  ]
+}
