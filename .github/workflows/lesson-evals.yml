@@ -5,6 +5,9 @@ name: Lesson evals
 # "live-evals" to a pull request or starts this workflow by hand. See lesson-agent/README.md.
 on:
   workflow_dispatch:
+    inputs:
+      datasets:
+        description: Datasets to run, separated by spaces. Empty runs all of them.
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, labeled]
@@ -78,7 +81,8 @@ jobs:
       - name: Run the evals with real models
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
-        run: evals/live.sh
+          DATASETS: ${{ inputs.datasets }}
+        run: evals/live.sh $DATASETS
       - name: Keep the outputs, to be committed under lesson-agent/evals
         if: always()
         uses: actions/upload-artifact@v4
