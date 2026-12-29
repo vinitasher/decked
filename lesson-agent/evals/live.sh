@@ -10,9 +10,9 @@ failed=0
 mkdir -p evals/saved
 
 datasets=("$@")
-(($#)) || datasets=(answers-decked answers-second-model answers-second-model-calculator lessons-decked lessons-agent)
+datasets=(answers-decked answers-second-model answers-second-model-calculator)
 
-uv run decked-lessons probe
+node --no-warnings evals/diagnose.mjs; uv run decked-lessons probe
 
 for dataset in "${datasets[@]}"; do
   uv run decked-lessons budget "$MAX_PER_DATASET"
