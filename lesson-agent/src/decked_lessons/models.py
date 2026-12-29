@@ -18,7 +18,7 @@ from decked_lessons import bridge
 # Three companies, so that no model checks its own work.
 WRITER = "opencode:gpt-5.6-luna"
 SOLVER = "opencode:deepseek-v4.1-flash"
-ARBITER = "opencode:kimi-k3"
+ARBITER = "opencode:kimi-k3.1-pro"
 """Only used by the evals, to judge the finished lessons of both generators."""
 
 KEY = "OPENCODE_API_KEY"

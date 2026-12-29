@@ -62,11 +62,17 @@ jobs:
     concurrency:
       group: lesson-live-evals
       cancel-in-progress: false
+    permissions:
+      contents: write # Only to commit the outputs to the branch under test.
+    env:
+      BRANCH: ${{ github.head_ref || github.ref_name }}
     defaults:
       run:
         working-directory: lesson-agent
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -83,7 +89,7 @@ jobs:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           DATASETS: ${{ inputs.datasets }}
         run: evals/live.sh $DATASETS
-      - name: Keep the outputs, to be committed under lesson-agent/evals
+      - name: Keep the outputs
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -91,3 +97,13 @@ jobs:
           path: |
             lesson-agent/evals/saved
             lesson-agent/evals/spend.jsonl
+      - name: Commit the outputs to the branch, unless that is main
+        if: always() && env.BRANCH != 'main'
+        run: |
+          [[ -f evals/spend.jsonl ]] || exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add evals/saved evals/spend.jsonl
+          git commit -m 'Save the outputs of a live lesson eval run'
+          git pull --rebase origin "$BRANCH"
+          git push origin "HEAD:refs/heads/$BRANCH"
