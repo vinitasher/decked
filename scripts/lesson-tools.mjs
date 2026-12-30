@@ -20,9 +20,11 @@ import {
   buildAnswerCheckPrompt,
   buildLessonPrompt,
   checkAnswers,
+  comparisonText,
   confirmedQuestions,
   generateValidJson,
   goalIdForName,
+  placeAnswer,
   solveQuestions,
   usableQuestions,
   validateLesson,
@@ -74,7 +76,7 @@ const OPS = {
     PRIMARY_MODEL, FALLBACK_MODEL, thinkingOptions(PRIMARY_MODEL), thinkingOptions(FALLBACK_MODEL),
     buildLessonPrompt({ title: 'Sample', concepts: [SAMPLE_CONCEPT] }, SAMPLE_CONCEPT),
     buildAnswerCheckPrompt({ sections: [{ heading: 'H', body: 'B' }], questions: [] }),
-    ...[validateLesson, usableQuestions, generateValidJson, solveQuestions, confirmedQuestions, checkAnswers, writeLesson].map(String)
+    ...[validateLesson, usableQuestions, placeAnswer, comparisonText, generateValidJson, solveQuestions, confirmedQuestions, checkAnswers, writeLesson].map(String)
   ])).digest('hex').slice(0, 16)
 };
 

@@ -95,6 +95,33 @@ test('a lesson must teach and test every objective', () => {
   assert.throws(() => validateLesson(badQuestions, concept), /objective 1/);
 });
 
+test('the answer a model gives is placed among the wrong ones, always in the same position', () => {
+  const concept = validatePlan(rawPlan(), meta).concepts[0];
+  const raw = rawLesson(concept);
+  raw.questions = raw.questions.map(({ options, correct, ...rest }) => ({
+    ...rest, working: 'solved first', answer: options[correct], wrong: options.filter((_, index) => index !== correct)
+  }));
+  const { questions } = validateLesson(raw, concept);
+  assert.deepEqual(questions, validateLesson(raw, concept).questions);
+  assert.equal(questions.length, 6);
+  questions.forEach((question, index) => {
+    assert.equal(question.options[question.correct], raw.questions[index].answer);
+    assert.deepEqual(question.options.toSorted(), [raw.questions[index].answer, ...raw.questions[index].wrong].toSorted());
+    assert.deepEqual(Object.keys(question).sort(), ['correct', 'explanation', 'id', 'objective', 'options', 'prompt']);
+  });
+  raw.questions[4].wrong.pop();
+  raw.questions[5].wrong = 'not a list';
+  assert.throws(() => validateLesson(raw, concept), /objective 1/);
+});
+
+test('a question with the same amount written twice is not used', () => {
+  const concept = validatePlan(rawPlan(), meta).concepts[0];
+  const raw = rawLesson(concept);
+  raw.questions[0].options = ['$590', '$608', '$608.00', '$618'];
+  raw.questions[1].options = ['0.5', '0.05', '5', '0.55'];
+  assert.equal(validateLesson(raw, concept).questions.length, 5);
+});
+
 test('GET /api/learn/plan writes a plan once and then serves it free', async () => {
   const cache = kv();
   await withProvider([500, rawPlan()], async calls => {
