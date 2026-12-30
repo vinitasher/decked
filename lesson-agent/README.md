@@ -5,7 +5,7 @@ Two background tools for Decked's learning paths. Neither is part of the live si
 - **Evals** measure whether lessons teach well and whether their answer keys are right, for Decked's live generator and for the agent.
 - **The agent** writes the missing lessons of a path in the library and opens a pull request with them.
 
-Status: built and tested with scripted model replies. No live model run has been saved yet, so lesson quality is not gated, the agent refuses to write, and publishing is off.
+Status: in the saved live run of 2026-12-30 every answer key was confirmed, for Decked's generator and for the agent. The agent does not beat the generator, so it refuses to write, and publishing is off.
 
 Both are Python on [Tern](https://github.com/vinitasher/tern) (a private repository) and call Decked's own prompts and validation through [`scripts/lesson-tools.mjs`](../scripts/lesson-tools.mjs), so there is no second copy of either.
 
