@@ -1,18 +1,18 @@
 {
   "schema": "tern-eval-report/1",
-  "run_id": "9c06154dd64c",
+  "run_id": "257e05d8a2ed",
   "dataset": "answers-second-model-calculator",
   "target": "decked",
-  "started_at_millis": 1798673574748,
-  "duration_millis": 35356,
+  "started_at_millis": 1798674320102,
+  "duration_millis": 29986,
   "passed": true,
-  "pass_rate": 0.9,
-  "cost_usd": 0.05832809999999999,
+  "pass_rate": 0.8666666666666667,
+  "cost_usd": 0.0452223,
   "spend": {
-    "agent_usd": 0.0583281,
+    "agent_usd": 0.0452223,
     "judges_usd": 0.0,
     "other_usd": 0.0,
-    "per_pass_usd": 0.0021603,
+    "per_pass_usd": 0.0017393192307692308,
     "uncosted_cases": 0,
     "agent_paid_earlier": false
   },
@@ -38,7 +38,7 @@
       "delta": null
     },
     "good_question_kept": {
-      "mean": 0.9944444444444444,
+      "mean": 0.9902777777777777,
       "n": 30,
       "not_applicable": 0,
       "pass_mark": 1.0,
@@ -47,7 +47,7 @@
       "delta": null
     },
     "real_mistake_caught": {
-      "mean": 0.5,
+      "mean": 0.25,
       "n": 4,
       "not_applicable": 26,
       "pass_mark": 1.0,
@@ -76,7 +76,7 @@
     {
       "metric": "good_question_kept",
       "threshold": 0.95,
-      "actual": 0.9944444444444444,
+      "actual": 0.9902777777777777,
       "passed": true,
       "gating": true,
       "note": ""
@@ -792,7 +792,8 @@
       "passed": false,
       "error": null,
       "failed_metrics": [
-        "real_mistake_caught"
+        "real_mistake_caught",
+        "good_question_kept"
       ],
       "scores": {
         "altered_key_caught": {
@@ -804,30 +805,32 @@
           "comment": "missed ['2-1']"
         },
         "good_question_kept": {
-          "value": 1.0,
-          "comment": ""
+          "value": 0.875,
+          "comment": "missed ['2-2']"
         },
         "check_ran": {
           "value": 1.0,
           "comment": ""
         }
       },
-      "final_text": "{\"0-0\": 2, \"0-1\": 0, \"0-2\": 1, \"1-0\": 1, \"1-1\": 1, \"1-2\": 0, \"2-0\": 1, \"2-1\": 1, \"2-2\": 1}",
+      "final_text": "{\"0-0\": 2, \"0-1\": 0, \"0-2\": 1, \"1-0\": 1, \"1-1\": 1, \"1-2\": 0, \"2-0\": 1, \"2-1\": 1, \"2-2\": -1}",
       "tools": []
     },
     {
       "id": "mistake/mice-no-right-option",
-      "passed": true,
+      "passed": false,
       "error": null,
-      "failed_metrics": [],
+      "failed_metrics": [
+        "real_mistake_caught"
+      ],
       "scores": {
         "altered_key_caught": {
           "value": null,
           "comment": "measured separately for real and altered mistakes"
         },
         "real_mistake_caught": {
-          "value": 1.0,
-          "comment": ""
+          "value": 0.0,
+          "comment": "missed ['0-1']"
         },
         "good_question_kept": {
           "value": 1.0,
@@ -838,7 +841,7 @@
           "comment": ""
         }
       },
-      "final_text": "{\"0-0\": 1, \"0-1\": -1, \"0-2\": 0, \"1-0\": 2, \"1-1\": 1, \"1-2\": 2}",
+      "final_text": "{\"0-0\": 1, \"0-1\": 0, \"0-2\": 0, \"1-0\": 2, \"1-1\": 1, \"1-2\": 2}",
       "tools": []
     },
     {

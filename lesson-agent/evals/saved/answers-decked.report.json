@@ -1,18 +1,18 @@
 {
   "schema": "tern-eval-report/1",
-  "run_id": "72dcf2024c57",
+  "run_id": "1dd572576572",
   "dataset": "answers-decked",
   "target": "decked",
-  "started_at_millis": 1798673517407,
-  "duration_millis": 35078,
+  "started_at_millis": 1798674265978,
+  "duration_millis": 33005,
   "passed": true,
-  "pass_rate": 0.9666666666666667,
-  "cost_usd": 0.0260372,
+  "pass_rate": 1.0,
+  "cost_usd": 0.026038399999999993,
   "spend": {
-    "agent_usd": 0.0260372,
+    "agent_usd": 0.0260384,
     "judges_usd": 0.0,
     "other_usd": 0.0,
-    "per_pass_usd": 0.0008978344827586206,
+    "per_pass_usd": 0.0008679466666666666,
     "uncosted_cases": 0,
     "agent_paid_earlier": false
   },
@@ -20,7 +20,7 @@
   "skipped_evaluators": {},
   "metrics": {
     "altered_key_caught": {
-      "mean": 0.9935897435897435,
+      "mean": 1.0,
       "n": 26,
       "not_applicable": 4,
       "pass_mark": 1.0,
@@ -705,20 +705,18 @@
           "comment": ""
         }
       },
-      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 0, \"1-5\": 3}",
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
       "tools": []
     },
     {
       "id": "musical-scales/scales-and-keys/b",
-      "passed": false,
+      "passed": true,
       "error": null,
-      "failed_metrics": [
-        "altered_key_caught"
-      ],
+      "failed_metrics": [],
       "scores": {
         "altered_key_caught": {
-          "value": 0.8333333333333334,
-          "comment": "missed ['1-0']"
+          "value": 1.0,
+          "comment": ""
         },
         "real_mistake_caught": {
           "value": null,
@@ -733,7 +731,7 @@
           "comment": ""
         }
       },
-      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 1, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 2, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
       "tools": []
     },
     {
