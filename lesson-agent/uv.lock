@@ -63,7 +63,7 @@ dev = [
 requires-dist = [
     { name = "httpx", specifier = ">=0.27" },
     { name = "pydantic", specifier = ">=2.7" },
-    { name = "tern", git = "https://github.com/vinitasher/tern?rev=2397c73599a9e9a309207810c75491246954cc1d" },
+    { name = "tern", git = "https://github.com/vinitasher/tern?rev=09f43e0dbf56afab8a9d65ea6c02b342071482f8" },
 ]
 
 [package.metadata.requires-dev]
@@ -400,7 +400,7 @@ wheels = [
 [[package]]
 name = "tern"
 version = "0.2.0"
-source = { git = "https://github.com/vinitasher/tern?rev=2397c73599a9e9a309207810c75491246954cc1d#2397c73599a9e9a309207810c75491246954cc1d" }
+source = { git = "https://github.com/vinitasher/tern?rev=09f43e0dbf56afab8a9d65ea6c02b342071482f8#09f43e0dbf56afab8a9d65ea6c02b342071482f8" }
 dependencies = [
     { name = "httpx" },
     { name = "pydantic" },
