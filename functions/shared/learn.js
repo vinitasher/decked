@@ -266,13 +266,13 @@ const JSON_ONLY = 'CRITICAL: Output ONLY the JSON. No markdown, no code fences, 
 /* How every question is written. The order matters: the model solves the question
    before it writes any option, so it cannot be left with options that miss the answer. */
 const ANSWER_FIELDS = `  - working: solve the question step by step, in at most 60 words. The learner never sees this. If the question turns out to be unclear or to have no single answer, change the question first.
-  - answer: the right answer, exactly as the working gives it
-  - wrong: 3 answers that are wrong for certain, each the result of a mistake a real learner makes, with the same length and detail as the right answer. Never use "all of the above" or "none of the above".
+  - answer: the right answer that the working gives
+  - wrong: 3 answers that are wrong for certain, each the result of a mistake a real learner makes. Write them in the same form, length and detail as the right answer, so that nothing but the subject tells them apart: when the right answer is only a number, so are they. Never say in an answer which mistake it comes from. Never use "all of the above" or "none of the above".
   - explanation: say in 1-3 sentences why the answer is right and what the most tempting wrong answer gets wrong. Refer to answers by their content, never by letter or number, because they are shuffled.`;
 
 const ANSWER_RULES = `- Exactly one answer to each question may be right. No wrong answer may equal the right one in another form, such as 0.5 and 1/2.
-- When you give a reason inside an answer, the reason must be right for the right answer.
-- Give numbers in the answer, the explanation and the examples exactly as calculated, and say so when you round.
+- When the right answer includes a reason, the reason must be right too, and every wrong answer includes one as well.
+- Choose values that are easy to calculate with. Round results that do not come out even to 2 or 3 significant digits, and write "about" before them in every answer.
 - Write only finished text. Never show doubt or correct yourself in a section, answer or explanation.`;
 
 function coveredText(plan) {

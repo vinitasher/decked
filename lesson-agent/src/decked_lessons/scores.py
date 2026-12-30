@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from statistics import median
 from typing import Any
 
 from tern.evals import Case, Category, JudgeSpec, Method, RecordField, Reference, RunRecord, Score, not_applicable
@@ -71,6 +72,20 @@ def _questions_kept(data: dict[str, Any], _: RunRecord) -> Score:
     return Score.of(min(1.0, len(data["lesson"]["questions"]) / (3 * data["objectives"])))
 
 
+def _options_alike(data: dict[str, Any], _: RunRecord) -> Score:
+    """A right option much longer or shorter than the wrong ones gives itself away."""
+    if data["lesson"] is None:
+        return not_applicable("no lesson was written")
+    odd = []
+    for q in data["lesson"]["questions"]:
+        right = len(q["options"][q["correct"]])
+        wrong = median(len(o) for i, o in enumerate(q["options"]) if i != q["correct"])
+        if abs(right - wrong) >= 15 and max(right, wrong) >= 2 * min(right, wrong):
+            odd.append(q["id"])
+    total = len(data["lesson"]["questions"])
+    return Score.of(1 - len(odd) / total, f"the right option stands out in {odd}" if odd else "", questions=total)
+
+
 EVALUATORS = [
     DataScore("altered_key_caught", "answers", "Drops questions whose key was changed on purpose", _share(True, False)),
     DataScore("real_mistake_caught", "answers", "Drops questions a model really got wrong", _share(True, True)),
@@ -98,6 +113,7 @@ EVALUATORS = [
     DataScore(
         "questions_kept", "lesson", "Questions left, of the three per objective asked for", _questions_kept, 0.66
     ),
+    DataScore("options_alike", "lesson", "The right option is not the odd one out by length", _options_alike, 0.66),
 ]
 
 TEACHING = JudgeSpec(

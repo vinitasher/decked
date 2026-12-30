@@ -24,7 +24,7 @@ suites:
   answers:
     evaluators: [altered_key_caught, real_mistake_caught, good_question_kept, check_ran]
   lessons:
-    evaluators: [lesson_written, first_try, keys_confirmed, questions_kept]
+    evaluators: [lesson_written, first_try, keys_confirmed, questions_kept, options_alike]
   lessons-judged:
     extends: lessons
     judges: [teaching]
@@ -48,10 +48,11 @@ datasets:
     path: lessons-decked.jsonl
     suite: lessons
     case_timeout: 1500
+    thresholds: {options_alike: 0.95}
   lessons-agent:
     path: lessons-agent.jsonl
     suite: lessons
     case_timeout: 1500
-    thresholds: {lesson_written: 0.95, keys_confirmed: 1.0}
+    thresholds: {lesson_written: 0.95, keys_confirmed: 1.0, options_alike: 0.95}
     baseline: saved/lessons-agent.report.json
     max_drop: {first_try: 0.10}

@@ -46,21 +46,22 @@ flowchart TB
 
 | Dataset | Cases | Question it answers |
 |---|---|---|
-| `answers-decked` | 26 | How well does Decked's live answer check find wrong keys? |
-| `answers-second-model` | 26 | The same check by another company's model |
-| `answers-second-model-calculator` | 26 | The same, with a calculator. The agent uses this one |
-| `lessons-decked` | 24 | How good are lessons from Decked's live generator? |
-| `lessons-agent` | 24 | How good are the agent's? |
+| `answers-decked` | 30 | How well does Decked's live answer check find wrong keys? |
+| `answers-second-model` | 30 | The same check by another company's model |
+| `answers-second-model-calculator` | 30 | The same, with a calculator. The agent uses this one |
+| `lessons-decked` | 32 | How good are lessons from Decked's live generator? |
+| `lessons-agent` | 32 | How good are the agent's? |
 
 The answer cases are the 156 questions of the three ready-made paths. Each question appears twice, once with its right key and once with a wrong one. Altered keys are easier to catch than real mistakes, because the model that made a real mistake may repeat it, so real ones are scored separately.
 
-The lesson cases are 24 concepts from six fixed paths in `evals/plans`. A third company's model (Kimi) solves every finished lesson, so neither generator marks its own work.
+The lesson cases are 32 concepts from eight fixed paths in `evals/plans`. A third company's model (Kimi) solves every finished lesson, so neither generator marks its own work.
 
 A run passes when:
 
 - the agent's answer check catches at least 90% of altered keys and keeps at least 95% of good questions
 - the agent ends with a lesson for at least 95% of concepts
 - the third model agrees with every key in the agent's lessons
+- in at least 95% of the questions from either generator, the right option does not stand out as much longer or shorter than the wrong ones
 - the share of lessons that needed no rewrite falls at most 10 points below the committed run
 
 The `teaching` judge scores clarity. It stays report-only until it agrees with human labels, so a live run leaves it out unless you ask for it. In the run of 2026-12-29 it took $0.21 of $1.24. The third model's check of the keys took $0.76, and stays on because it decides whether a run passes.

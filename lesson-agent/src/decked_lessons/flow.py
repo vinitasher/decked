@@ -146,7 +146,7 @@ async def solve(
             tools=["calculate"] if calculator else [],
             max_output_tokens=8192,
             timeout=CALL_TIMEOUT,
-            max_calls=12,
+            max_calls=24,
         )
         try:
             rows = {str(a["id"]): a for a in parse_object(reply.text)["answers"]}
