@@ -1,18 +1,18 @@
 {
   "schema": "tern-eval-report/1",
-  "run_id": "6cf557ebec1c",
+  "run_id": "72dcf2024c57",
   "dataset": "answers-decked",
   "target": "decked",
-  "started_at_millis": 1798672712754,
-  "duration_millis": 35650,
+  "started_at_millis": 1798673517407,
+  "duration_millis": 35078,
   "passed": true,
-  "pass_rate": 0.9333333333333333,
-  "cost_usd": 0.026115199999999995,
+  "pass_rate": 0.9666666666666667,
+  "cost_usd": 0.0260372,
   "spend": {
-    "agent_usd": 0.026115199999999998,
+    "agent_usd": 0.0260372,
     "judges_usd": 0.0,
     "other_usd": 0.0,
-    "per_pass_usd": 0.0009326857142857142,
+    "per_pass_usd": 0.0008978344827586206,
     "uncosted_cases": 0,
     "agent_paid_earlier": false
   },
@@ -20,7 +20,7 @@
   "skipped_evaluators": {},
   "metrics": {
     "altered_key_caught": {
-      "mean": 1.0,
+      "mean": 0.9935897435897435,
       "n": 26,
       "not_applicable": 4,
       "pass_mark": 1.0,
@@ -38,7 +38,7 @@
       "delta": null
     },
     "good_question_kept": {
-      "mean": 0.9888888888888889,
+      "mean": 1.0,
       "n": 30,
       "not_applicable": 0,
       "pass_mark": 1.0,
@@ -684,11 +684,9 @@
     },
     {
       "id": "musical-scales/scales-and-keys/a",
-      "passed": false,
+      "passed": true,
       "error": null,
-      "failed_metrics": [
-        "good_question_kept"
-      ],
+      "failed_metrics": [],
       "scores": {
         "altered_key_caught": {
           "value": 1.0,
@@ -699,36 +697,8 @@
           "comment": "measured separately for real and altered mistakes"
         },
         "good_question_kept": {
-          "value": 0.8333333333333334,
-          "comment": "missed ['1-0']"
-        },
-        "check_ran": {
           "value": 1.0,
           "comment": ""
-        }
-      },
-      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 2, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
-      "tools": []
-    },
-    {
-      "id": "musical-scales/scales-and-keys/b",
-      "passed": false,
-      "error": null,
-      "failed_metrics": [
-        "good_question_kept"
-      ],
-      "scores": {
-        "altered_key_caught": {
-          "value": 1.0,
-          "comment": ""
-        },
-        "real_mistake_caught": {
-          "value": null,
-          "comment": "measured separately for real and altered mistakes"
-        },
-        "good_question_kept": {
-          "value": 0.8333333333333334,
-          "comment": "missed ['1-4']"
         },
         "check_ran": {
           "value": 1.0,
@@ -736,6 +706,34 @@
         }
       },
       "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 0, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "musical-scales/scales-and-keys/b",
+      "passed": false,
+      "error": null,
+      "failed_metrics": [
+        "altered_key_caught"
+      ],
+      "scores": {
+        "altered_key_caught": {
+          "value": 0.8333333333333334,
+          "comment": "missed ['1-0']"
+        },
+        "real_mistake_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 1, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
       "tools": []
     },
     {
