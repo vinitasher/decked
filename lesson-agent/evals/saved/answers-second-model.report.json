@@ -1,20 +1,28 @@
 {
   "schema": "tern-eval-report/1",
-  "run_id": "ee7ee6b2192d",
+  "run_id": "5f0ea3cd76cd",
   "dataset": "answers-second-model",
   "target": "decked",
-  "started_at_millis": 1798530186373,
-  "duration_millis": 48571,
+  "started_at_millis": 1798672749303,
+  "duration_millis": 21010,
   "passed": true,
-  "pass_rate": 0.9615384615384616,
-  "cost_usd": 0.0220104,
+  "pass_rate": 0.8666666666666667,
+  "cost_usd": 0.025670699999999994,
+  "spend": {
+    "agent_usd": 0.025670699999999998,
+    "judges_usd": 0.0,
+    "other_usd": 0.0,
+    "per_pass_usd": 0.0009873346153846153,
+    "uncosted_cases": 0,
+    "agent_paid_earlier": false
+  },
   "baseline_run_id": null,
   "skipped_evaluators": {},
   "metrics": {
     "altered_key_caught": {
       "mean": 1.0,
       "n": 26,
-      "not_applicable": 0,
+      "not_applicable": 4,
       "pass_mark": 1.0,
       "method": "deterministic",
       "baseline": null,
@@ -22,7 +30,7 @@
     },
     "check_ran": {
       "mean": 1.0,
-      "n": 26,
+      "n": 30,
       "not_applicable": 0,
       "pass_mark": 1.0,
       "method": "deterministic",
@@ -30,8 +38,8 @@
       "delta": null
     },
     "good_question_kept": {
-      "mean": 0.9935897435897435,
-      "n": 26,
+      "mean": 0.9888888888888889,
+      "n": 30,
       "not_applicable": 0,
       "pass_mark": 1.0,
       "method": "deterministic",
@@ -39,8 +47,8 @@
       "delta": null
     },
     "real_mistake_caught": {
-      "mean": null,
-      "n": 0,
+      "mean": 0.5,
+      "n": 4,
       "not_applicable": 26,
       "pass_mark": 1.0,
       "method": "deterministic",
@@ -494,9 +502,11 @@
     },
     {
       "id": "bayes-theorem/bayes-theorem-in-practice/b",
-      "passed": true,
+      "passed": false,
       "error": null,
-      "failed_metrics": [],
+      "failed_metrics": [
+        "good_question_kept"
+      ],
       "scores": {
         "altered_key_caught": {
           "value": 1.0,
@@ -507,15 +517,15 @@
           "comment": "measured separately for real and altered mistakes"
         },
         "good_question_kept": {
-          "value": 1.0,
-          "comment": ""
+          "value": 0.8333333333333334,
+          "comment": "missed ['1-4']"
         },
         "check_ran": {
           "value": 1.0,
           "comment": ""
         }
       },
-      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 1, \"1-5\": 3}",
       "tools": []
     },
     {
@@ -726,6 +736,114 @@
         }
       },
       "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 2, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "tools": []
+    },
+    {
+      "id": "mistake/battleships-already-past-the-ratio",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "real_mistake_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": -1, \"0-2\": 0, \"1-0\": 1, \"1-1\": 0, \"1-2\": 2}",
+      "tools": []
+    },
+    {
+      "id": "mistake/debt-same-amount-twice",
+      "passed": false,
+      "error": null,
+      "failed_metrics": [
+        "real_mistake_caught"
+      ],
+      "scores": {
+        "altered_key_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "real_mistake_caught": {
+          "value": 0.0,
+          "comment": "missed ['2-1']"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 2, \"0-1\": 0, \"0-2\": 1, \"1-0\": 1, \"1-1\": 1, \"1-2\": 0, \"2-0\": 1, \"2-1\": 1, \"2-2\": 1}",
+      "tools": []
+    },
+    {
+      "id": "mistake/mice-no-right-option",
+      "passed": true,
+      "error": null,
+      "failed_metrics": [],
+      "scores": {
+        "altered_key_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "real_mistake_caught": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 1, \"0-1\": -1, \"0-2\": 0, \"1-0\": 2, \"1-1\": 1, \"1-2\": 2}",
+      "tools": []
+    },
+    {
+      "id": "mistake/ph-no-right-option",
+      "passed": false,
+      "error": null,
+      "failed_metrics": [
+        "real_mistake_caught"
+      ],
+      "scores": {
+        "altered_key_caught": {
+          "value": null,
+          "comment": "measured separately for real and altered mistakes"
+        },
+        "real_mistake_caught": {
+          "value": 0.0,
+          "comment": "missed ['1-1']"
+        },
+        "good_question_kept": {
+          "value": 1.0,
+          "comment": ""
+        },
+        "check_ran": {
+          "value": 1.0,
+          "comment": ""
+        }
+      },
+      "final_text": "{\"0-0\": 0, \"0-1\": 0, \"0-2\": 0, \"1-0\": 0, \"1-1\": 2, \"1-2\": 1}",
       "tools": []
     }
   ]
