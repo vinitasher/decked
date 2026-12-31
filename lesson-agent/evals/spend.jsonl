@@ -27,3 +27,8 @@
 {"at": "2026-12-31", "dataset": "answers-second-model-calculator", "run": "4e8c273bca02", "usd": 0.0607}
 {"at": "2026-12-31", "dataset": "lessons-decked", "run": "eaed5feac66f", "usd": 0.7781}
 {"at": "2026-12-31", "dataset": "lessons-agent", "run": "1695b64f4ba3", "usd": 1.0099}
+{"at": "2026-12-31", "dataset": "answers-decked", "run": "261e6414cf7a", "usd": 0.0592}
+{"at": "2026-12-31", "dataset": "answers-second-model", "run": "b44dce918538", "usd": 0.0611}
+{"at": "2026-12-31", "dataset": "answers-second-model-calculator", "run": "c0125fc63873", "usd": 0.0908}
+{"at": "2026-12-31", "dataset": "lessons-decked", "run": "6c102fa3a32a", "usd": 1.0815}
+{"at": "2026-12-31", "dataset": "lessons-agent", "run": "2089d6cca3c5", "usd": 0.8855}

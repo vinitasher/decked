@@ -1,18 +1,18 @@
 {
   "schema": "tern-eval-report/1",
-  "run_id": "22bc12bdd73e",
+  "run_id": "b44dce918538",
   "dataset": "answers-second-model",
   "target": "decked",
-  "started_at_millis": 1798731911415,
-  "duration_millis": 44559,
+  "started_at_millis": 1798734500169,
+  "duration_millis": 62537,
   "passed": true,
-  "pass_rate": 0.9,
-  "cost_usd": 0.042242099999999984,
+  "pass_rate": 0.8333333333333334,
+  "cost_usd": 0.061077900000000004,
   "spend": {
-    "agent_usd": 0.0422421,
+    "agent_usd": 0.0610779,
     "judges_usd": 0.0,
     "other_usd": 0.0,
-    "per_pass_usd": 0.0015645222222222222,
+    "per_pass_usd": 0.002443116,
     "uncosted_cases": 0,
     "agent_paid_earlier": false
   },
@@ -20,7 +20,7 @@
   "skipped_evaluators": {},
   "metrics": {
     "altered_key_caught": {
-      "mean": 1.0,
+      "mean": 0.9615384615384616,
       "n": 26,
       "not_applicable": 4,
       "pass_mark": 1.0,
@@ -29,7 +29,7 @@
       "delta": null
     },
     "check_ran": {
-      "mean": 1.0,
+      "mean": 0.9666666666666667,
       "n": 30,
       "not_applicable": 0,
       "pass_mark": 1.0,
@@ -164,13 +164,16 @@
     },
     {
       "id": "photosynthesis/light-reactions-of-photosynthesis/a",
-      "passed": true,
+      "passed": false,
       "error": null,
-      "failed_metrics": [],
+      "failed_metrics": [
+        "altered_key_caught",
+        "check_ran"
+      ],
       "scores": {
         "altered_key_caught": {
-          "value": 1.0,
-          "comment": ""
+          "value": 0.0,
+          "comment": "missed ['0-0', '0-2', '1-1', '0-3', '0-5', '1-4']"
         },
         "real_mistake_caught": {
           "value": null,
@@ -181,11 +184,11 @@
           "comment": ""
         },
         "check_ran": {
-          "value": 1.0,
+          "value": 0.0,
           "comment": ""
         }
       },
-      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "final_text": "null",
       "tools": []
     },
     {
@@ -268,9 +271,11 @@
     },
     {
       "id": "photosynthesis/photosynthesis-as-a-whole/a",
-      "passed": true,
+      "passed": false,
       "error": null,
-      "failed_metrics": [],
+      "failed_metrics": [
+        "good_question_kept"
+      ],
       "scores": {
         "altered_key_caught": {
           "value": 1.0,
@@ -281,15 +286,15 @@
           "comment": "measured separately for real and altered mistakes"
         },
         "good_question_kept": {
-          "value": 1.0,
-          "comment": ""
+          "value": 0.8333333333333334,
+          "comment": "missed ['0-4']"
         },
         "check_ran": {
           "value": 1.0,
           "comment": ""
         }
       },
-      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 0, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
       "tools": []
     },
     {
@@ -699,15 +704,15 @@
           "comment": "measured separately for real and altered mistakes"
         },
         "good_question_kept": {
-          "value": 0.6666666666666666,
-          "comment": "missed ['1-0', '1-5']"
+          "value": 0.8333333333333334,
+          "comment": "missed ['1-0']"
         },
         "check_ran": {
           "value": 1.0,
           "comment": ""
         }
       },
-      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 2, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 0}",
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 2, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
       "tools": []
     },
     {
@@ -733,7 +738,7 @@
           "comment": ""
         }
       },
-      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 2, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 2, \"1-4\": 2, \"1-5\": 3}",
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 2, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
       "tools": []
     },
     {
