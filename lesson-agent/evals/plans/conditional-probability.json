@@ -1,0 +1,61 @@
+{
+  "id": "conditional-probability",
+  "name": "Conditional probability",
+  "level": 1,
+  "title": "Conditional probability",
+  "summary": "Conditional probability is the chance of one event once another is known. You will be able to judge test results and combined risks without the usual traps.",
+  "domain": "other",
+  "subject": "Mathematics",
+  "concepts": [
+    {
+      "id": "counting-outcomes",
+      "title": "Counting equally likely outcomes",
+      "summary": "How to turn a count of outcomes into a probability.",
+      "stage": "foundation",
+      "prerequisites": [],
+      "objectives": [
+        "Calculate the probability of an event by counting equally likely outcomes",
+        "Calculate the probability that at least one of several independent events happens"
+      ]
+    },
+    {
+      "id": "drawing-without-replacement",
+      "title": "Drawing without replacement",
+      "summary": "Why the second draw depends on the first.",
+      "stage": "core",
+      "prerequisites": [
+        "counting-outcomes"
+      ],
+      "objectives": [
+        "Calculate the probability of two events in a row without replacement",
+        "Decide whether two events are independent from their probabilities"
+      ]
+    },
+    {
+      "id": "probability-given-a-condition",
+      "title": "Probability given a condition",
+      "summary": "How a condition shrinks the group that counts.",
+      "stage": "core",
+      "prerequisites": [
+        "drawing-without-replacement"
+      ],
+      "objectives": [
+        "Calculate a conditional probability from a two-way table",
+        "Explain why the chance of A given B usually differs from the chance of B given A"
+      ]
+    },
+    {
+      "id": "reading-a-test-result",
+      "title": "Reading a test result",
+      "summary": "What a positive test says when the condition is rare.",
+      "stage": "target",
+      "prerequisites": [
+        "probability-given-a-condition"
+      ],
+      "objectives": [
+        "Calculate the share of positive results that are true positives",
+        "Predict how that share changes when the condition becomes more common"
+      ]
+    }
+  ]
+}

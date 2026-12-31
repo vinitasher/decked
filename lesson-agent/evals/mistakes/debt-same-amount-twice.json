@@ -1,0 +1,155 @@
+{
+  "lesson": {
+    "concept": "doubling-time-and-debt",
+    "title": "Doubling time and debt",
+    "intro": "How can the interest you already know is added regularly make savings grow quickly, or make a debt become much larger? This step uses that compounding idea to estimate doubling time, compare loan costs fairly, and predict debt when payments do not cover interest.",
+    "sections": [
+      {
+        "objective": 0,
+        "heading": "Estimate doubling time",
+        "body": "Doubling time is the approximate time needed for money to become twice its starting amount through compound growth. A useful shortcut is the rule of 72: divide 72 by the annual interest rate, expressed as a percentage. Thus, doubling time in years ≈ 72 ÷ annual rate. This rule is an estimate, not an exact formula, and it works best for moderate rates with interest compounded regularly. The rate must be the yearly rate used for growth, and you should not write it as a decimal in this shortcut. Compounding means that interest earns further interest, so growth accelerates compared with adding the same cash amount each year.",
+        "example": "A savings account earns 6% per year. Rule of 72: 72 ÷ 6 = 12. The account will approximately double in 12 years, so $1,000 may grow to about $2,000 after 12 years."
+      },
+      {
+        "objective": 1,
+        "heading": "Compare effective yearly rates",
+        "body": "The effective yearly rate is the actual percentage growth or cost over one year after including how often interest is compounded. It lets you compare loans that quote different nominal rates or compounding schedules. If a loan has a nominal annual rate r and compounds n times per year, its effective yearly rate is (1 + r ÷ n)ⁿ − 1, where r is written as a decimal. More frequent compounding usually makes the effective rate higher when the quoted nominal rate is the same. For a borrower, the loan with the higher effective yearly rate is generally more expensive, before considering fees, penalties, or different repayment schedules.",
+        "example": "Loan A charges 12% nominal interest compounded monthly: (1 + 0.12 ÷ 12)¹² − 1 ≈ 12.68%. Loan B charges 12.5% compounded annually: its effective rate is 12.5%. Loan A costs more by this rate comparison."
+      },
+      {
+        "objective": 2,
+        "heading": "When debt keeps growing",
+        "body": "Interest on a debt is the amount charged for borrowing, calculated from the outstanding balance. A payment reduces the balance, while added interest increases it. If a payment is smaller than the interest added during a period, the balance rises even after the payment. This is negative amortization: the debt grows because payments do not cover interest. If the payment exactly equals the interest, the balance stays unchanged; only a payment larger than the interest reduces the principal, meaning the amount originally borrowed plus any interest added to it. Actual loans may include fees or changing rates, so these predictions assume a fixed rate and no extra charges.",
+        "example": "Mina owes $1,000, and monthly interest is 2%, so $20 is added. She pays $15. The new balance is $1,000 + $20 − $15 = $1,005. Her debt grows by $5 that month."
+      }
+    ],
+    "misconceptions": [
+      "Mistake: treating the rule of 72 as exact. Correction: it is a quick estimate, and the exact doubling time can differ.",
+      "Mistake: comparing quoted annual rates without checking compounding. Correction: compare effective yearly rates when compounding schedules differ.",
+      "Mistake: assuming any payment makes debt smaller. Correction: the payment must exceed the interest added during that period."
+    ],
+    "recap": "The rule of 72 estimates doubling time by dividing 72 by the annual percentage rate. For borrowing, effective yearly rates reveal the true cost, and debt grows whenever payments are smaller than the interest charged.",
+    "questions": [
+      {
+        "id": "0-0",
+        "objective": 0,
+        "prompt": "Using the rule of 72, approximately how long does money earning 8% annually take to double?",
+        "options": [
+          "About 6 years",
+          "About 8 years",
+          "About 9 years",
+          "About 72 years"
+        ],
+        "correct": 2,
+        "explanation": "Calculate 72 ÷ 8 = 9, so the approximate doubling time is 9 years. “About 8 years” incorrectly divides by the rate without applying the rule, while “about 72 years” forgets to divide."
+      },
+      {
+        "id": "0-1",
+        "objective": 0,
+        "prompt": "A savings account earns 4% annually. According to the rule of 72, about how many years will $500 take to become $1,000?",
+        "options": [
+          "About 18 years",
+          "About 24 years",
+          "About 36 years",
+          "About 68 years"
+        ],
+        "correct": 0,
+        "explanation": "The starting amount does not affect the rule-of-72 estimate. Calculate 72 ÷ 4 = 18, so $500 takes about 18 years to double to $1,000. “About 36 years” incorrectly doubles the estimate because the target amount is twice the start."
+      },
+      {
+        "id": "0-2",
+        "objective": 0,
+        "prompt": "Two accounts earn 6% and 12% annually, respectively. What does the rule of 72 predict about their doubling times?",
+        "options": [
+          "The 6% account doubles in about 6 years, and the 12% account in about 12 years.",
+          "The 6% account doubles in about 12 years, and the 12% account in about 6 years.",
+          "Both accounts double in about 6 years because both earn interest.",
+          "The 6% account doubles in about 72 years, and the 12% account in about 36 years."
+        ],
+        "correct": 1,
+        "explanation": "For 6%, 72 ÷ 6 = 12 years; for 12%, 72 ÷ 12 = 6 years. Therefore the 6% account takes about 12 years and the 12% account about 6 years. The reversed claim confuses a lower rate with faster growth."
+      },
+      {
+        "id": "1-0",
+        "objective": 1,
+        "prompt": "What does an effective yearly rate measure?",
+        "options": [
+          "The stated interest rate before compounding is included",
+          "The actual one-year growth or cost after compounding is included",
+          "The total number of payments required to repay a loan",
+          "The dollar amount of interest charged in the first month"
+        ],
+        "correct": 1,
+        "explanation": "An effective yearly rate measures the actual percentage change over one year after the compounding schedule is included. “The stated interest rate before compounding” describes a nominal rate, not an effective rate."
+      },
+      {
+        "id": "1-1",
+        "objective": 1,
+        "prompt": "Loan A has a nominal rate of 10% compounded annually. Loan B has 9.6% compounded monthly. Which effective yearly rate is closest for Loan B, and which loan is more expensive by this comparison?",
+        "options": [
+          "Loan B is about 9.60%, so Loan A is more expensive.",
+          "Loan B is about 10.04%, so Loan B is more expensive.",
+          "Loan B is about 10.96%, so Loan B is more expensive.",
+          "Loan B is about 9.24%, so Loan A is more expensive."
+        ],
+        "correct": 1,
+        "explanation": "For Loan B, (1 + 0.096 ÷ 12)¹² − 1 ≈ 0.1004, or 10.04%. Loan A is exactly 10%, so Loan B is slightly more expensive. “About 9.60%” ignores monthly compounding."
+      },
+      {
+        "id": "1-2",
+        "objective": 1,
+        "prompt": "A borrower compares 8% nominal interest compounded quarterly with 8% nominal interest compounded annually. Which statement is correct?",
+        "options": [
+          "The quarterly loan has the higher effective yearly rate because interest compounds four times.",
+          "The annual loan has the higher effective yearly rate because its payment schedule is simpler.",
+          "Both effective yearly rates are exactly 8% because the quoted rates match.",
+          "Both loans have zero effective interest until the first payment is made."
+        ],
+        "correct": 0,
+        "explanation": "Quarterly compounding gives (1 + 0.08 ÷ 4)⁴ − 1 ≈ 8.24%, while annual compounding gives 8%. Therefore the quarterly loan has the higher effective rate. Matching quoted rates does not make effective rates equal when compounding differs."
+      },
+      {
+        "id": "2-0",
+        "objective": 2,
+        "prompt": "A debt balance is $2,000, and $50 of interest is added during a month. If the borrower pays $50, what happens to the balance, ignoring fees?",
+        "options": [
+          "It falls to $1,950 because the payment removes interest.",
+          "It stays at $2,000 because the payment exactly covers the interest.",
+          "It rises to $2,050 because every payment adds to principal.",
+          "It falls to $1,900 because both interest and payment reduce the debt."
+        ],
+        "correct": 1,
+        "explanation": "New balance = $2,000 + $50 − $50 = $2,000. The payment covers exactly the interest, so the principal balance does not fall. “It falls to $1,950” treats the interest as if it were never added."
+      },
+      {
+        "id": "2-1",
+        "objective": 2,
+        "prompt": "A debt of $600 receives 3% monthly interest. The borrower pays $10 that month. What is the new balance?",
+        "options": [
+          "$590",
+          "$608",
+          "$608.00",
+          "$608.00 after interest, then $598.00 after the payment"
+        ],
+        "correct": 1,
+        "explanation": "Monthly interest is 0.03 × $600 = $18. The new balance is $600 + $18 − $10 = $608. The option saying $590 subtracts the payment but ignores interest, while the two $608 choices do not correctly describe the payment step."
+      },
+      {
+        "id": "2-2",
+        "objective": 2,
+        "prompt": "A debt has a balance of $600 and accrues fixed interest of 3% for one month. The borrower then makes a $10 payment, with no fees or other charges. What is the balance after the interest is added and the payment is made?",
+        "options": [
+          "$590, because the $10 payment is subtracted from the original balance",
+          "$608, because $18 interest is added and then the $10 payment is subtracted",
+          "$618, because the $18 interest is added but the payment is not yet subtracted",
+          "$630, because the $18 interest and the $10 payment are both added to the balance"
+        ],
+        "correct": 1,
+        "explanation": "The monthly interest is 0.03 × $600 = $18. The balance after interest and payment is $600 + $18 − $10 = $608, so the option stating \"$608, because $18 interest is added and then the $10 payment is subtracted\" is correct. The \"$618\" option gives the balance before the payment, while \"$590\" ignores interest and \"$630\" incorrectly adds the payment."
+      }
+    ]
+  },
+  "wrong": [
+    "2-1"
+  ]
+}

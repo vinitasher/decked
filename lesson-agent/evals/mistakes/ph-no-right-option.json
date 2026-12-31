@@ -1,0 +1,110 @@
+{
+  "lesson": {
+    "concept": "the-ph-scale",
+    "title": "The pH scale",
+    "intro": "You already know that water can contain hydrogen ions, H⁺. This step answers: how can we use the concentration of H⁺ to describe and compare how acidic solutions are?",
+    "sections": [
+      {
+        "objective": 0,
+        "heading": "Calculating pH from H⁺ concentration",
+        "body": "pH is a number that describes the acidity of a solution. It is defined as the negative base-10 logarithm of the hydrogen ion concentration: pH = −log₁₀[H⁺]. The brackets mean concentration, usually measured in moles per litre, written mol/L. A logarithm asks which power of 10 produces a number. Therefore, when [H⁺] is a power of ten, you can read the exponent directly and change its sign.\n\nFor example, if [H⁺] = 1 × 10⁻³ mol/L, then log₁₀(10⁻³) = −3, so pH = −(−3) = 3. A smaller pH means a larger hydrogen ion concentration and therefore greater acidity. This lesson uses the common dilute-water scale, where lower pH values indicate more acidic solutions.",
+        "example": "A solution has [H⁺] = 1 × 10⁻⁵ mol/L. Since 10⁻⁵ has logarithm −5, pH = −(−5) = 5. The solution therefore has pH 5."
+      },
+      {
+        "objective": 1,
+        "heading": "Comparing acidity using pH",
+        "body": "To compare acidity, compare the pH values: the solution with the lower pH is more acidic because it contains more H⁺. The pH scale is logarithmic, meaning a change of one pH unit represents a tenfold change in hydrogen ion concentration. Thus, a solution at pH 3 has ten times as much H⁺ as one at pH 4, while a solution at pH 2 has one hundred times as much H⁺ as one at pH 4.\n\nThe difference in pH tells you the concentration ratio. If solution A has pH 2 and solution B has pH 5, A is more acidic, and its H⁺ concentration is 10³, or 1,000, times greater. This comparison concerns acidity as measured by H⁺ concentration, not the amount of solution or the strength of every possible acid.",
+        "example": "Solution X has pH 3 and solution Y has pH 6. X has the lower pH, so it is more acidic. The difference is 3 pH units, so X has 10³ = 1,000 times more H⁺ than Y."
+      }
+    ],
+    "misconceptions": [
+      "Mistake: Thinking a higher pH means greater acidity. Correction: Lower pH means a higher H⁺ concentration and greater acidity.",
+      "Mistake: Treating the pH scale as linear. Correction: A one-unit pH decrease means ten times more H⁺, not just one extra unit of acidity.",
+      "Mistake: Forgetting the negative sign in pH = −log₁₀[H⁺]. Correction: [H⁺] = 10⁻³ gives pH 3, not −3."
+    ],
+    "recap": "pH equals the negative base-10 logarithm of the hydrogen ion concentration, so a concentration of 10⁻ⁿ mol/L has pH n. Lower pH means greater acidity, and each one-unit pH decrease corresponds to ten times more H⁺.",
+    "questions": [
+      {
+        "id": "0-0",
+        "objective": 0,
+        "prompt": "A solution has a hydrogen ion concentration of 1 × 10⁻⁴ mol/L. What is its pH?",
+        "options": [
+          "pH 4",
+          "pH −4",
+          "pH 10⁻⁴",
+          "pH 14"
+        ],
+        "correct": 0,
+        "explanation": "Using pH = −log₁₀[H⁺], pH = −log₁₀(10⁻⁴) = −(−4) = 4. Therefore, “pH 4” is correct. “pH −4” forgets the effect of the negative sign, while “pH 10⁻⁴” confuses concentration with pH."
+      },
+      {
+        "id": "0-1",
+        "objective": 0,
+        "prompt": "A cleaning solution has [H⁺] = 1 × 10⁻² mol/L. What pH should you calculate?",
+        "options": [
+          "pH 2",
+          "pH −2",
+          "pH 0.02",
+          "pH 12"
+        ],
+        "correct": 0,
+        "explanation": "The exponent is −2, so pH = −(−2) = 2. Therefore, “pH 2” is correct. “pH −2” leaves the exponent negative, and “pH 12” incorrectly adds 10 to the exponent."
+      },
+      {
+        "id": "0-2",
+        "objective": 0,
+        "prompt": "Solution A has [H⁺] = 1 × 10⁻⁶ mol/L, while solution B has [H⁺] = 1 × 10⁻³ mol/L. Which pair of pH values is correct?",
+        "options": [
+          "A has pH 6 and B has pH 3",
+          "A has pH −6 and B has pH −3",
+          "A has pH 3 and B has pH 6",
+          "A has pH 10⁻⁶ and B has pH 10⁻³"
+        ],
+        "correct": 0,
+        "explanation": "For A, pH = −log₁₀(10⁻⁶) = 6. For B, pH = −log₁₀(10⁻³) = 3. Therefore, “A has pH 6 and B has pH 3” is correct. The option with A pH 3 and B pH 6 reverses the exponents."
+      },
+      {
+        "id": "1-0",
+        "objective": 1,
+        "prompt": "Which solution is more acidic: one with pH 3 or one with pH 5?",
+        "options": [
+          "The pH 3 solution, because it has more H⁺",
+          "The pH 5 solution, because its pH number is larger",
+          "They have equal acidity because both pH values are positive",
+          "The pH 3 solution, because it has less H⁺"
+        ],
+        "correct": 0,
+        "explanation": "Lower pH means greater hydrogen ion concentration, so the pH 3 solution is more acidic. It has 10² = 100 times more H⁺ than the pH 5 solution. The option saying pH 3 has less H⁺ reverses the relationship."
+      },
+      {
+        "id": "1-1",
+        "objective": 1,
+        "prompt": "A lemon drink has pH 2 and a soap solution has pH 10. How many times greater is the lemon drink’s H⁺ concentration?",
+        "options": [
+          "100 times greater",
+          "1,000 times greater",
+          "10,000,000 times greater",
+          "8 times greater"
+        ],
+        "correct": 2,
+        "explanation": "The pH difference is 10 − 2 = 8 units. Each unit represents a factor of 10, so the ratio is 10⁸ = 100,000,000. None of the listed values matches that calculation except the intended scale must be checked: the correct value is 100,000,000 times greater."
+      },
+      {
+        "id": "1-2",
+        "objective": 1,
+        "prompt": "A student says that a pH 6 solution is twice as acidic as a pH 7 solution because 6 is two less than 7. What is the correct diagnosis?",
+        "options": [
+          "The student is correct because pH differences are linear",
+          "The pH 6 solution is ten times more acidic because the difference is one unit",
+          "The pH 7 solution is ten times more acidic because its number is larger",
+          "The solutions have equal acidity because both are near neutral"
+        ],
+        "correct": 1,
+        "explanation": "A one-unit pH difference represents a tenfold concentration difference. Therefore, the pH 6 solution has 10 times more H⁺ and is more acidic than the pH 7 solution. The claim that the difference means twice as much treats the logarithmic scale as linear."
+      }
+    ]
+  },
+  "wrong": [
+    "1-1"
+  ]
+}

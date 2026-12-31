@@ -1,0 +1,61 @@
+{
+  "id": "chemical-calculations",
+  "name": "Chemical calculations",
+  "level": 1,
+  "title": "Chemical calculations",
+  "summary": "Chemical calculations connect the mass of a substance to the number of its particles. You will be able to work out how much product a reaction can make.",
+  "domain": "other",
+  "subject": "Chemistry",
+  "concepts": [
+    {
+      "id": "balancing-equations",
+      "title": "Balancing equations",
+      "summary": "Why both sides of a reaction need the same atoms.",
+      "stage": "foundation",
+      "prerequisites": [],
+      "objectives": [
+        "Balance a simple chemical equation",
+        "Use a balanced equation to find the ratio between two substances"
+      ]
+    },
+    {
+      "id": "moles-and-molar-mass",
+      "title": "Moles and molar mass",
+      "summary": "How chemists count particles by weighing.",
+      "stage": "core",
+      "prerequisites": [
+        "balancing-equations"
+      ],
+      "objectives": [
+        "Calculate the molar mass of a compound from given atomic masses",
+        "Convert between the mass of a substance and its amount in moles"
+      ]
+    },
+    {
+      "id": "mass-of-product",
+      "title": "From reactant to product",
+      "summary": "How to go from the mass of one substance to the mass of another.",
+      "stage": "core",
+      "prerequisites": [
+        "moles-and-molar-mass"
+      ],
+      "objectives": [
+        "Calculate the mass of product made from a given mass of reactant",
+        "Calculate the percentage yield of a reaction"
+      ]
+    },
+    {
+      "id": "limiting-reactants",
+      "title": "The limiting reactant",
+      "summary": "Which substance runs out first and what is left over.",
+      "stage": "target",
+      "prerequisites": [
+        "mass-of-product"
+      ],
+      "objectives": [
+        "Identify the limiting reactant from two given masses",
+        "Calculate how much of the other reactant is left over"
+      ]
+    }
+  ]
+}
