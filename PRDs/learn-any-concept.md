@@ -4,6 +4,9 @@ Status: Implemented
 
 Plan: [learn-any-concept-plan.md](learn-any-concept-plan.md)
 
+Charter jobs ([docs/CHARTER.md](../docs/CHARTER.md)): Educate and Revise. Its questions and
+explanations are also what Test uses.
+
 ## Problem
 
 Decked teaches a fixed catalog of system design topics. A learner cannot name a
