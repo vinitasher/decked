@@ -9,7 +9,7 @@ and tests what they know.**
 | --- | --- | --- | --- |
 | Educate | Learn | Any concept, in any subject, taught from the ideas it depends on, one at a time. | Learning goals and lessons, the system design concept map and experiments |
 | Revise | Revise | What was learned comes back before it is likely to be forgotten. | Spaced revision of goals, due practice cards, own cards, rematches |
-| Test | Test | An honest answer to "do I really know this?": no hints, marked at the end. | Tests across goals, quick checks, world bosses |
+| Test | Test | An honest answer to "do I really know this?": no hints, marked at the end. | Tests across goals, system design cards and own cards, quick checks, world bosses |
 
 The jobs feed each other. A lesson creates something to revise, revision keeps it
 ready to be tested, and whatever a test finds missing goes back into a lesson.

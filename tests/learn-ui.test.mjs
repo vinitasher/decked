@@ -302,3 +302,85 @@ test('the home screen offers learning, revision and a test, each when there is s
   await app.openGymStation('test');
   assert.equal(app._learnSession.mode, 'test');
 });
+
+const ownCard = (n, topic = 'spanish') => ({
+  id: `custom-${n}`, topic, difficulty: 1, diagram: false, scenario: `What does word ${n} mean?`,
+  options: ['A', 'B'].map(id => ({ id, label: `${id} meaning ${n}` })), correct: 'B', explanation: `Because ${n}`
+});
+const DAY = 86400000;
+
+/* Two own cards nobody practiced, and two system design cards: one due now and
+   one not due yet. Returns the system design cards. */
+function addCards(app, store) {
+  store.set('sdf_custom_cards', JSON.stringify([ownCard(1), ownCard(2)]));
+  app._loadCustomCards();
+  const [due, early] = app._bundledPracticeCards().filter(card => card.nodes);
+  for (const [card, nextReviewAt] of [[due, Date.now() - DAY], [early, Date.now() + DAY]]) {
+    app._recordCardAnswer(card, true, { grade: 0.67 });
+    app.profile.cardHistory[card.id].nextReviewAt = nextReviewAt;
+  }
+  return { due, early };
+}
+
+test('a test draws on lessons, system design cards and own cards; a goal’s test only on the goal', async () => {
+  const { app, element, store } = createApp();
+  await learnTwoConcepts(app);
+  addCards(app, store);
+  await app.startLearnTest();
+  assert.deepEqual([...app._testItems().map(item => item.source)].sort(),
+    ['lesson', 'lesson', 'lesson', 'lesson', 'own', 'own', 'system-design', 'system-design']);
+  assert.equal(app._learnSession.steps.length, 8);
+  for (const step of app._learnSession.steps) {
+    assert.doesNotMatch(element('learn-session-content').innerHTML, /Know first|spanish|Because/, 'no topic, hint or explanation');
+    app.answerLearnQuestion(step.question.correct);
+    app.nextLearnStep();
+  }
+  assert.match(element('learn-session-content').innerHTML, /You scored 100%/);
+  await app.startLearnTest('photosynthesis');
+  assert.ok(app._learnSession.steps.every(step => !step.card));
+});
+
+test('a card answered right in a test counts as recalled only when it was due; a miss comes back', async () => {
+  const { app, element, store } = createApp();
+  const { due, early } = addCards(app, store);
+  const before = JSON.parse(JSON.stringify(app.profile));
+  await app.startLearnTest();
+  play(app, step => step.card.id !== 'custom-1');
+  const { cardHistory, topicScores, totalAnswered } = app.profile;
+  assert.ok(cardHistory[due.id].nextReviewAt > Date.now());
+  assert.equal(cardHistory[early.id].nextReviewAt, before.cardHistory[early.id].nextReviewAt);
+  assert.equal(cardHistory[early.id].timesCorrect, 2);
+  assert.ok(topicScores[due.topic].raw > before.topicScores[due.topic].raw);
+  assert.equal(topicScores[early.topic].raw, before.topicScores[early.topic].raw);
+  assert.equal(totalAnswered, before.totalAnswered + 2, 'own cards stay out of rank');
+  assert.equal(topicScores.spanish, undefined);
+  assert.ok(cardHistory['custom-1'].nextReviewAt < Date.now() + DAY / 2);
+  assert.deepEqual([...app._game().rematches.map(item => item.cardId)], ['custom-1']);
+
+  const html = element('learn-session-content').innerHTML;
+  assert.match(html, /You scored 75%/);
+  assert.match(html, /goes back into your revision/);
+  assert.match(html, /spanish: 1 of 2/);
+  assert.match(html, new RegExp(`${due.correct}\\. `), 'letters, which the explanation refers to');
+  assert.equal(app._testItems().some(item => item.card.id === 'custom-1'), false, 'a missed card is revised before it is tested again');
+  let practiced;
+  app._startPreparedSession = cards => { practiced = cards; };
+  assert.equal(app.practiceMissedCards(), true);
+  assert.deepEqual([...practiced.map(card => card.id)], ['custom-1']);
+  app._freeQuestionsRemaining = () => 0;
+  assert.equal(app.practiceMissedCards(), false);
+  assert.match(element('learn-session-content').innerHTML, /free questions for today/);
+});
+
+test('someone with only cards is offered a test, and text they wrote is escaped', async () => {
+  const { app, element, store } = createApp();
+  store.set('sdf_custom_cards', JSON.stringify(Array.from({ length: 8 }, (_, n) => ownCard(n, '<img src=x>'))));
+  app._loadCustomCards();
+  app.renderLearnHome();
+  assert.match(element('gym-test-note').textContent, /^8 questions/);
+  assert.match(app._nextUp().label, /^Test yourself/);
+  await app.play();
+  play(app, () => false);
+  assert.doesNotMatch(element('learn-session-content').innerHTML, /<img/);
+  assert.doesNotMatch(app._nextUp().label, /^Test yourself/);
+});

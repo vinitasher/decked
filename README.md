@@ -8,7 +8,7 @@ Decked does three things, in any subject ([charter](docs/CHARTER.md)):
 
 - **Learn.** Name a concept. Decked breaks it into the ideas it depends on and teaches the ones you do not know yet.
 - **Revise.** Spaced repetition brings each idea back before you are likely to forget it.
-- **Test.** Take a test with no hints on what you have learned. Anything you miss goes back into your lessons.
+- **Test.** Take a test with no hints on lessons, system design cards and cards you wrote. Anything you miss goes back into your lessons or revision.
 
 Status: beta.
 
@@ -114,11 +114,13 @@ allowance:
   a misspelled name suggests the ready-made path it resembles.
 - Reloading in the middle of a lesson goes on with it. At the daily limit the
   lesson says so and keeps every answer.
-- A test ([PRD](PRDs/mind-gym.md)) asks up to 10 questions on learned skills, from one
-  goal or all of them, spread over as many concepts as possible. Nothing is
+- A test ([PRD](PRDs/mind-gym.md)) asks up to 10 questions, spread over as many concepts
+  as possible. A goal's test covers its learned skills. **Test me** covers
+  everything: learned skills, system design cards last answered right, and cards
+  the learner wrote, taking turns. Nothing is
   marked or shown until the end; leaving early marks nothing. A miss reopens the
-  skill's lesson, and a right answer counts as a spaced recall only when the
-  skill was due. The last 30 scores are kept with the profile.
+  skill's lesson or brings the card back for revision, and a right answer counts
+  as a spaced recall only when the skill or card was due. The last 30 scores are kept with the profile.
 - Reviews a day or more away come due three hours early, so that someone who
   studies at the same hour each day finds them together.
 
@@ -126,7 +128,8 @@ allowance:
 - The home screen leads with one **Continue** action that names what is next,
   today's three quests, XP (today, this week, total), and day streak. Continue
   picks due ideas from learning goals, then due practice cards (one session a
-  day), then a test (a week after the last one, once 8 skills are learned), then
+  day), then a test (a week after the last one, once there are 8
+  learned skills or cards to ask about), then
   the next lesson of the newest goal, then system design practice. Below it,
   **Learn**, **Revise** and **Test** can each be started directly.
   A learner with nothing started is asked to pick a concept. Secondary tools
