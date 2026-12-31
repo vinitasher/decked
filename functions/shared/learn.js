@@ -402,8 +402,9 @@ Return a JSON object with exactly one key:
 - answers: one object per question, each with:
   - id: the question's id
   - working: the calculation or reasoning, in at most 40 words
-  - answer: the 0-based index of the right option, or -1 if no option or more than one option is right
-  - explanation: 1-3 sentences for the learner on why the right option is right, in the language of the question. You may add the mistake behind one wrong option, but only if you worked it through and it leads to exactly that option; otherwise leave it out. Refer to options by their content, never by letter or number, because they are shuffled. Write only finished text, and never show doubt or correct yourself in it.
+  - answer: the 0-based index of the right option, or -1 if no option or more than one option is right. A rounded number is right only if your own result rounds to it.
+  - tempting: the wrong option a learner is most likely to choose, and the mistake that leads to it, worked through in at most 30 words
+  - explanation: 1-3 sentences for the learner, in the language of the question. Say why the right option is right, then what the tempting option gets wrong. Leave the second part out only if no mistake you worked through leads to exactly that option. Refer to options by their content, never by letter or number, because they are shuffled. Write only finished text, and never show doubt or correct yourself in it.
 
 Plain text only: no markdown and no LaTeX.
 
