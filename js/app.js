@@ -1104,6 +1104,39 @@ const APP = {
     this.saveProfile();
   },
 
+  /* Record one answered card: its schedule, its topic and the totals. `early`
+     marks a right answer in a test before the card was due. That is counted as
+     an answer, but moves neither the schedule nor the topic's mastery. */
+  _recordCardAnswer(card, correct, { grade, early = false, details = {} }) {
+    const review = this.getCardReview(card.id);
+    review.timesReviewed++;
+    if (correct) review.timesCorrect++;
+    review.lastCorrect = correct;
+    Object.assign(review, details);
+    if (!early) {
+      const newState = SRS.nextState(grade, review.stability, review.difficulty);
+      review.stability = newState.stability;
+      review.difficulty = newState.difficulty;
+      review.interval = SRS.nextInterval(grade, review.stability, review.difficulty);
+      review.nextReviewAt = Date.now() + review.interval * 86400000;
+    }
+    review.card = this._cardSnapshot(card);
+    if (typeof review._createdAt !== 'number') review._createdAt = Date.now();
+    this.saveCardReview(card.id, review);
+
+    // Rank and topic mastery measure system design, so cards the learner wrote
+    // stay out of them.
+    if (isPlainCard(card)) return review;
+    if (!early) {
+      this.updateTopicScore(card.topic, correct, 1);
+      this._recordTopicReview(card.topic, card.id, correct);
+      this._recordTopicAnswer(card.topic, correct);
+    }
+    this.profile.totalAnswered++;
+    if (correct) this.profile.totalCorrect++;
+    return review;
+  },
+
   /* Minimal card content snapshot, persisted beside the SRS state so a reviewed
      generated card can be re-served later without re-fetching. Only fields the
      renderer needs; no transient or derived fields. */
@@ -1895,31 +1928,14 @@ const APP = {
 
     try {
     // update SRS with confidence-based grading
-    const review = this.getCardReview(card.id);
-    const grade = correct ? SRS.gradeCard(confidence) : 0;
-    review.timesReviewed++;
-    if (correct) review.timesCorrect++;
-    review.lastConfidence = confidence;
-    review.confidenceSum = (review.confidenceSum || 0) + (correct ? confidence : 0);
-    review.lastResponseTime = responseTime;
-
-    const newState = SRS.nextState(grade, review.stability, review.difficulty);
-    review.stability = newState.stability;
-    review.difficulty = newState.difficulty;
-    review.interval = SRS.nextInterval(grade, review.stability, review.difficulty);
-    review.nextReviewAt = Date.now() + review.interval * 86400000;
-    review.card = this._cardSnapshot(card);
-    if (typeof review._createdAt !== 'number') review._createdAt = Date.now();
-    this.saveCardReview(card.id, review);
-
-    // update topic score + mastery tracking. Rank and topic mastery measure
-    // system design, so cards the learner wrote stay out of them.
-    const plain = isPlainCard(card);
-    if (!plain) {
-      this.updateTopicScore(card.topic, correct, 1);
-      this._recordTopicReview(card.topic, card.id, correct);
-      this._recordTopicAnswer(card.topic, correct);
-    }
+    const review = this._recordCardAnswer(card, correct, {
+      grade: correct ? SRS.gradeCard(confidence) : 0,
+      details: {
+        lastConfidence: confidence,
+        confidenceSum: (this.getCardReview(card.id).confidenceSum || 0) + (correct ? confidence : 0),
+        lastResponseTime: responseTime
+      }
+    });
 
     // track per-card outcomes for this session (mistake review + retries)
     this._sessionResults = this._sessionResults || {};
@@ -1928,11 +1944,6 @@ const APP = {
     this._sessionAttempts.push({ card, correct, confidence });
     if (!correct) this._maybeScheduleRetry(card);
 
-    // update global stats + streak
-    if (!plain) {
-      this.profile.totalAnswered++;
-      if (correct) this.profile.totalCorrect++;
-    }
     this._saveSessionState();
     this._recordStudyDay();
     // show consecutive correct streak
@@ -2539,7 +2550,7 @@ const APP = {
     const today = new Date().toISOString().slice(0, 10);
     const practicedToday = Object.values(this.profile.topicScores || {}).some(score => score?.daysSpanned?.includes?.(today));
     if (cards && !practicedToday) return reviseCards;
-    if (goals.length && isTestDue(this._learning())) {
+    if (this._testItems && isTestDue(this._learning(), this._testItems().length)) {
       return { label: 'Test yourself on what you have learned', run: () => this.startLearnTest() };
     }
     for (const goal of goals) {
@@ -4761,9 +4772,8 @@ const APP = {
     button.textContent = answer.hidden ? 'Reveal the trade-off' : 'Hide the trade-off';
   },
 
-  reportExplanation() {
+  reportExplanation(card = this.currentCard) {
     this.openFeedbackModal();
-    const card = this.currentCard;
     document.getElementById('feedback-category').value = 'content';
     document.getElementById('feedback-title').value = `Explanation concern: ${card?.title || 'study card'}`.slice(0, 120);
     document.getElementById('feedback-text').value = `Card ID: ${card?.id || 'unknown'}\nScenario: ${card?.scenario || ''}\n\nWhat seems incorrect, and why?\n`;

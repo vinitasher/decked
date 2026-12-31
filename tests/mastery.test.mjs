@@ -167,28 +167,37 @@ test('someone who studies at the same hour finds yesterday’s reviews due', () 
 
 test('a test asks one skill from every learned concept before a second from any', () => {
   const { state, goal } = start();
-  assert.equal(m.buildTest(state).length, 0);
+  assert.equal(m.buildTest(m.testableObjectives(state)).length, 0);
   learn(state, goal, 'light-energy');
   learn(state, goal, 'chloroplast-structure');
   m.ensureConcept(state, goal, 'light-reactions');
   for (const random of [0, 0.4, 0.9]) {
-    const picked = m.buildTest(state, [goal], 3, () => random);
+    const picked = m.buildTest(m.testableObjectives(state, [goal]), 3, () => random);
     assert.equal(picked.length, 3);
     assert.equal(new Set(picked.slice(0, 2).map(item => item.conceptId)).size, 2);
     assert.ok(picked.every(item => item.conceptId !== 'light-reactions'), 'only learned skills are tested');
   }
 });
 
+test('lessons, system design cards and own cards take turns in a test', () => {
+  const pool = (source, count) => Array.from({ length: count }, (_, n) => ({ source, conceptId: `${source}-${n % 5}` }));
+  const picked = m.buildTest([...pool('system-design', 90), ...pool('lesson', 9), ...pool('own', 2)], 10);
+  const count = source => picked.filter(item => item.source === source).length;
+  assert.deepEqual([count('system-design'), count('lesson'), count('own')], [4, 4, 2]);
+  assert.equal(new Set(picked.filter(item => item.source === 'lesson').map(item => item.conceptId)).size, 4);
+});
+
 test('marked tests are kept, compared by scope, and offered weekly', () => {
   const { state, goal } = start();
   goal.concepts.forEach(concept => learn(state, goal, concept.id));
-  assert.ok(m.testableObjectives(state).length >= m.MASTERY.TEST_OFFER_SKILLS);
-  assert.equal(m.isTestDue(state, T0), true);
+  const enough = m.MASTERY.TEST_OFFER_SKILLS;
+  assert.equal(m.isTestDue(state, enough - 1, T0), false);
+  assert.equal(m.isTestDue(state, enough, T0), true);
   assert.equal(m.recordTest(state, { right: 7, total: 10, now: T0 }), null);
   assert.equal(m.recordTest(state, { goalId: goal.id, right: 4, total: 4, now: T0 }), null);
   assert.equal(m.recordTest(state, { right: 9, total: 10, now: T0 }).right, 7);
-  assert.equal(m.isTestDue(state, T0 + 6 * DAY), false);
-  assert.equal(m.isTestDue(state, T0 + 7 * DAY), true);
+  assert.equal(m.isTestDue(state, enough, T0 + 6 * DAY), false);
+  assert.equal(m.isTestDue(state, enough, T0 + 7 * DAY), true);
   assert.deepEqual(plain(m.normalizeLearningState(plain(state))), plain(state));
   assert.deepEqual(plain(m.normalizeLearningState({ tests: [null, { at: 1, right: 3, total: 2 }, { at: 1, right: 0, total: 0 }] }).tests), []);
 });

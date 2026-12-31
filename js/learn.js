@@ -327,9 +327,9 @@ Object.assign(APP, {
       if (times.length) revise.note = `Nothing is due. The next idea comes back ${this._learnWhen(Math.min(...times))}.`;
     }
 
-    const skills = testableObjectives(state).length;
+    const skills = this._testItems().length;
     const last = state.tests[state.tests.length - 1];
-    const test = { note: 'Opens once you have learned a concept.', label: 'Test me', run: null };
+    const test = { note: 'Opens once you have learned a concept or practiced a few cards.', label: 'Test me', run: null };
     if (skills >= MASTERY.TEST_MIN) {
       test.note = `${plural(Math.min(skills, MASTERY.TEST_QUESTIONS), 'question')} on what you have learned, marked at the end.${last ? ` Last score: ${this._testPercent(last)}%.` : ''}`;
       test.run = () => this.startLearnTest();
@@ -571,11 +571,35 @@ Object.assign(APP, {
     return this._startLearnSession({ goalId: null, mode: 'review', reviews: dueObjectives(this._learning()).slice(0, MASTERY.REVIEW_SESSION) });
   },
 
-  /* Test what was learned, in one goal or across all of them. */
+  /* Everything a test can ask about: learned skills and, unless the test is on
+     one goal, practice cards. */
+  _testItems(goal = null) {
+    const skills = testableObjectives(this._learning(), goal ? [goal] : undefined);
+    return goal ? skills : [...skills, ...this._testableCards()];
+  },
+
+  /* Cards the learner got right the last time, and cards they wrote and have not
+     practiced yet: whoever wrote the answer is expected to know it. */
+  _testableCards() {
+    const history = this.profile.cardHistory || {};
+    const scenarios = new Set();
+    const items = [];
+    for (const id of new Set([...this._myCards().map(card => card.id), ...Object.keys(history)])) {
+      const record = history[id];
+      if (record && (!(record.timesCorrect > 0) || record.lastCorrect === false)) continue;
+      const card = this._resolveCardContent(id);
+      if (!card?.options.some(option => option.id === card.correct) || scenarios.has(card.scenario)) continue;
+      scenarios.add(card.scenario);
+      items.push({ source: isPlainCard(card) ? 'own' : 'system-design', conceptId: `card:${card.topic}`, card });
+    }
+    return items;
+  },
+
+  /* Test what was learned, in one goal or across everything. */
   startLearnTest(goalId = null) {
     const goal = goalId ? this._learnGoal(goalId) : null;
     const count = Math.min(MASTERY.TEST_QUESTIONS, Math.max(1, this._freeQuestionsRemaining()));
-    const reviews = buildTest(this._learning(), goal ? [goal] : undefined, count);
+    const reviews = buildTest(this._testItems(goal), count);
     if (!reviews.length) return null;
     return this._startLearnSession({ goalId: goal?.id || null, mode: 'test', reviews });
   },
@@ -599,7 +623,7 @@ Object.assign(APP, {
         const source = state.concepts[conceptId]?.goalId || goalId;
         session.lessons[conceptId] = await this._loadLesson(source, conceptId);
       }
-      const reviewIds = [...new Set(reviews.map(item => item.conceptId))];
+      const reviewIds = [...new Set(reviews.filter(item => !item.card).map(item => item.conceptId))];
       await Promise.all(reviewIds.map(async id => {
         try {
           session.lessons[id] = await this._loadLesson(state.concepts[id].goalId, id);
@@ -612,10 +636,10 @@ Object.assign(APP, {
       session.error = error;
     }
     if (this._learnSession !== session) return null;
-    const usable = reviews.filter(item => session.lessons[item.conceptId]);
+    const usable = reviews.filter(item => item.card || session.lessons[item.conceptId]);
     if (mode !== 'test') this._freshenLessons([...new Set(usable.map(item => item.conceptId))]
       .map(id => [state.concepts[id].goalId, session.lessons[id]]));
-    session.steps = usable.map(item => ({ type: 'question', conceptId: item.conceptId, objective: item.objective, mode: mode === 'test' ? 'test' : 'review' }));
+    session.steps = usable.map(item => ({ type: 'question', conceptId: item.conceptId, objective: item.objective, card: item.card, mode: mode === 'test' ? 'test' : 'review' }));
     if (usable.length) session.error = conceptId && !session.lessons[conceptId] ? session.error : null;
     if (conceptId && session.lessons[conceptId]) {
       const current = this._learning();
@@ -740,7 +764,8 @@ Object.assign(APP, {
     const entry = this._learning().concepts[step.conceptId];
     // Re-rendering a step (for example after a sync) must not change it.
     if (!step.question) {
-      step.question = pickQuestion(lesson, step.objective, entry?.results[step.objective]?.asked);
+      step.question = step.card ? this._cardQuestion(step.card)
+        : pickQuestion(lesson, step.objective, entry?.results[step.objective]?.asked);
       step.options = shuffledOptions(step.question.options.map((text, index) => ({ text, index })), this._optionRng);
     }
     const { question, options, chosen } = step;
@@ -764,6 +789,17 @@ Object.assign(APP, {
       <div class="learn-actions">${answered
         ? '<button type="button" id="learn-next-btn" class="btn btn-primary" onclick="APP.nextLearnStep()">Next →</button><button type="button" class="btn btn-sm btn-outline" onclick="APP.reportLearnContent()">Report a mistake</button>'
         : '<button type="button" class="btn btn-sm btn-outline" onclick="APP.answerLearnQuestion(-1)">I don’t know yet</button>'}</div>`;
+  },
+
+  /* A practice card in the shape of a lesson question. */
+  _cardQuestion(card) {
+    return {
+      id: card.id,
+      prompt: card.scenario,
+      options: card.options.map(option => option.label),
+      correct: card.options.findIndex(option => option.id === card.correct),
+      explanation: card.explanation
+    };
   },
 
   /* A test question says nothing about the answer. It can be changed until the
@@ -821,24 +857,49 @@ Object.assign(APP, {
     const correct = step.chosen === question.correct;
     const wasLearned = entry.results.every(isObjectivePassed);
     const result = recordObjectiveAnswer(entry, objective, { correct, questionId: question.id, check: mode === 'check' });
-    session.answers.push({ conceptId, objective, correct });
-    this._recordStudyDay();
-    this._gameAward(`learn:${conceptId}:${objective}:${result.right + result.wrong}`, {
-      type: 'answer', correct, difficulty: mode === 'review' || mode === 'test' ? 2 : 1
-    });
-    session.combo = correct ? session.combo + 1 : 0;
-    if (correct) this._gameQuest('correct');
-    if (session.combo === 3) this._gameQuest('combo3');
+    this._countLearnAnswer(session, { conceptId, objective, correct },
+      `learn:${conceptId}:${objective}:${result.right + result.wrong}`, mode === 'review' || mode === 'test' ? 2 : 1);
     if (!wasLearned && entry.results.every(isObjectivePassed)) this._gameQuest('conceptLearned');
     this._checkAchievements();
     return { correct, result };
+  },
+
+  /* What every answer in a session counts toward, whatever was asked. */
+  _countLearnAnswer(session, answer, awardKey, difficulty) {
+    session.answers.push(answer);
+    this._recordStudyDay();
+    this._gameAward(awardKey, { type: 'answer', correct: answer.correct, difficulty });
+    session.combo = answer.correct ? session.combo + 1 : 0;
+    if (answer.correct) this._gameQuest('correct');
+    if (session.combo === 3) this._gameQuest('combo3');
+  },
+
+  /* Count a practice card answered in a test. A miss brings it back for
+     revision and as a rematch. A right answer moves its schedule only if it was
+     due, as for a lesson's skill. */
+  _recordTestCard(session, { card, conceptId, chosen, question }) {
+    const correct = chosen === question.correct;
+    const early = correct && this.getCardReview(card.id).nextReviewAt > Date.now();
+    const review = this._recordCardAnswer(card, correct, { grade: correct ? MASTERY.GRADE : 0, early });
+    const game = this._game();
+    if (game) {
+      if (!correct) addRematch(game, card);
+      else resolveRematch(game, card.id);
+      if (correct && !early && !isPlainCard(card)) {
+        game.correctByTopic[card.topic] = (game.correctByTopic[card.topic] || 0) + 1;
+        this._gameRefreshStars(card.topic);
+      }
+    }
+    this._countLearnAnswer(session, { conceptId, card, correct }, `answer:${card.id}:${review.timesReviewed}`, card.difficulty);
+    this._checkAchievements();
   },
 
   /* Mark a finished test. A missed skill reopens its lesson; a right answer
      counts as a spaced recall only if the skill was due. */
   _markTest(session) {
     for (const step of session.steps) {
-      if (this._learning().concepts[step.conceptId]) this._recordLearnAnswer(session, step);
+      if (step.card) this._recordTestCard(session, step);
+      else if (this._learning().concepts[step.conceptId]) this._recordLearnAnswer(session, step);
     }
     if (!session.answers.length) return;
     session.previousTest = recordTest(this._learning(), {
@@ -897,35 +958,65 @@ Object.assign(APP, {
     const score = { right, total: session.answers.length };
     const previous = session.previousTest;
     const byConcept = new Map();
-    for (const { conceptId, correct } of session.answers) {
-      const tally = byConcept.get(conceptId) || { right: 0, total: 0 };
-      byConcept.set(conceptId, { right: tally.right + correct, total: tally.total + 1 });
+    for (const { conceptId, card, correct } of session.answers) {
+      const tally = byConcept.get(conceptId)
+        || { title: card ? this._cardTopicLabel(card) : concepts[conceptId].title, right: 0, total: 0 };
+      byConcept.set(conceptId, { ...tally, right: tally.right + correct, total: tally.total + 1 });
     }
-    const rows = [...byConcept].sort(([, a], [, b]) => a.right / a.total - b.right / b.total)
-      .map(([id, tally]) => `<li>${tally.right === tally.total ? '✓' : '✗'} ${this._escapeHtml(concepts[id].title)}: ${tally.right} of ${tally.total}</li>`).join('');
-    const answers = session.steps.map(({ question, chosen }, index) => {
+    const rows = [...byConcept.values()].sort((a, b) => a.right / a.total - b.right / b.total)
+      .map(tally => `<li>${tally.right === tally.total ? '✓' : '✗'} ${this._escapeHtml(tally.title)}: ${tally.right} of ${tally.total}</li>`).join('');
+    const answers = session.steps.map(({ question, chosen, card }, index) => {
       const correct = chosen === question.correct;
+      // System design explanations call the options by their letters.
+      const own = card && isPlainCard(card);
+      const letter = option => card && !own ? `${card.options[option].id}. ` : '';
+      const others = card && !own ? question.options.map((_, option) => option)
+        .filter(option => option !== chosen && option !== question.correct) : [];
       return `<li class="learn-feedback ${correct ? 'correct' : 'incorrect'}">
         <strong>${this._escapeHtml(question.prompt)}</strong>
-        <p>${correct ? '✓' : '✗'} You said: ${chosen === -1 ? 'I don’t know' : this._escapeHtml(question.options[chosen])}</p>
-        ${correct ? '' : `<p>Right answer: ${this._escapeHtml(question.options[question.correct])}</p>`}
+        <p>${correct ? '✓' : '✗'} You said: ${chosen === -1 ? 'I don’t know' : this._escapeHtml(letter(chosen) + question.options[chosen])}</p>
+        ${correct ? '' : `<p>Right answer: ${this._escapeHtml(letter(question.correct) + question.options[question.correct])}</p>`}
+        ${others.length ? `<p>Other options:</p><ul class="learn-plain-list">${others.map(option => `<li>${this._escapeHtml(letter(option) + question.options[option])}</li>`).join('')}</ul>` : ''}
         <p>${this._escapeHtml(question.explanation)}</p>
-        <button type="button" class="link-btn" onclick="APP.reportLearnContent(${index})">Report a mistake<span class="sr-only"> in question ${index + 1}</span></button>
+        ${own ? '' : `<button type="button" class="link-btn" onclick="APP.reportLearnContent(${index})">Report a mistake<span class="sr-only"> in question ${index + 1}</span></button>`}
       </li>`;
     }).join('');
-    // Send the learner back to the first concept that slipped.
-    const missed = session.answers.find(answer => !answer.correct)?.conceptId;
+    // Send the learner back to the first concept that slipped, and to the cards.
+    const missed = session.answers.find(answer => !answer.correct && !answer.card)?.conceptId;
+    const missedCards = this._missedTestCards(session).length;
     const goal = missed && goals.find(item => item.concepts.some(concept => concept.id === missed));
-    const next = goal
-      ? `<button type="button" class="btn btn-primary" onclick="APP.startLearnConcept('${this._escapeHtml(goal.id)}','${this._escapeHtml(missed)}')">▶ Firm up ${this._escapeHtml(concepts[missed].title)}</button>`
+    const firmUp = [
+      goal && [`APP.startLearnConcept('${this._escapeHtml(goal.id)}','${this._escapeHtml(missed)}')`, `Firm up ${this._escapeHtml(concepts[missed].title)}`],
+      missedCards && ['APP.practiceMissedCards()', missedCards === 1 ? 'Practice the card you missed' : `Practice the ${missedCards} cards you missed`]
+    ].filter(Boolean);
+    const next = firmUp.length
+      ? firmUp.map(([action, label], index) => `<button type="button" class="btn btn-${index ? 'outline' : 'primary'}" onclick="${action}">▶ ${label}</button>`).join(' ')
       : `<button type="button" class="btn btn-primary" onclick="APP.play()">▶ ${this._escapeHtml(this._nextUp().label)}</button>`;
     return `<h1 tabindex="-1">You scored ${this._testPercent(score)}%</h1>
       <p>${right} of ${score.total} right · +${session.xp || 0} XP${previous ? ` · last time ${this._testPercent(previous)}%` : ''}</p>
-      <p>${missed ? 'What you missed goes back into your lessons.' : 'Everything you were asked, you knew.'}</p>
+      <p>${right === score.total ? 'Everything you were asked, you knew.' : `What you missed goes back into ${missed && missedCards ? 'your lessons and revision' : missedCards ? 'your revision' : 'your lessons'}.`}</p>
       <div class="learn-panel"><h2>By concept</h2><ul class="learn-test-concepts">${rows}</ul></div>
       <details class="learn-test-answers"><summary>See every answer</summary><ol>${answers}</ol></details>
       <div class="learn-actions">${next}
         <button type="button" class="btn btn-outline" onclick="APP.leaveLearnSession()">${session.goalId ? 'See the path' : 'Dashboard'}</button></div>`;
+  },
+
+  _missedTestCards(session) {
+    return session.answers.filter(answer => answer.card && !answer.correct).map(answer => answer.card);
+  },
+
+  /* Go through the cards a test caught, with hints and diagrams again. */
+  practiceMissedCards() {
+    const session = this._learnSession;
+    if (!session) return false;
+    if (this._freeQuestionsRemaining() <= 0) { this._stopAtDailyLimit(session); return false; }
+    const cards = this._missedTestCards(session)
+      .slice(0, this._freeQuestionsRemaining())
+      .map(card => ({ ...card, review: true, retry: true }));
+    if (!cards.length) return false;
+    this._beginSessionPreparation();
+    this._startPreparedSession(cards);
+    return true;
   },
 
   _learnSummaryHtml(session) {
@@ -975,6 +1066,7 @@ Object.assign(APP, {
     const session = this._learnSession;
     const step = session?.steps[index];
     if (!step) return;
+    if (step.card) { this.reportExplanation(step.card); return; }
     const lesson = session.lessons[step.conceptId];
     const source = this._learning().concepts[step.conceptId]?.goalId || session.goalId;
     this.openFeedbackModal();

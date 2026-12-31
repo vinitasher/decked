@@ -37,8 +37,8 @@ const MASTERY = Object.freeze({
   // session that is only review.
   WARMUP_REVIEWS: 4,
   REVIEW_SESSION: 12,
-  // A test: its most questions, the fewest learned skills worth testing, and
-  // the learned skills and days since the last test at which Continue offers one.
+  // A test: its most questions, the fewest learned skills or cards worth
+  // testing, and how many of them and days since the last test at which Continue offers one.
   TEST_QUESTIONS: 10,
   TEST_MIN: 2,
   TEST_OFFER_SKILLS: 8,
@@ -346,20 +346,29 @@ function testableObjectives(state, goals = state.goals) {
   return [...ids].flatMap(conceptId => (state.concepts[conceptId]?.results || [])
     .map((result, objective) => ({ conceptId, objective, passed: isObjectivePassed(result) }))
     .filter(item => item.passed)
-    .map(({ objective }) => ({ conceptId, objective })));
+    .map(({ objective }) => ({ source: 'lesson', conceptId, objective })));
 }
 
-/* A random test that covers as many concepts as it can: one skill from each
-   before a second from any. */
-function buildTest(state, goals = state.goals, count = MASTERY.TEST_QUESTIONS, rng = Math.random) {
-  const shuffled = testableObjectives(state, goals)
+/* A random test from everything testable. The sources (lessons, system design
+   cards, own cards) take turns, so that a big one cannot crowd out the others.
+   Each source covers as many concepts as it can: one question from each before
+   a second from any. */
+function buildTest(items, count = MASTERY.TEST_QUESTIONS, rng = Math.random) {
+  const inTurns = (list, keyOf) => {
+    const seen = new Map();
+    return list
+      .map(item => {
+        const turn = (seen.get(keyOf(item)) || 0) + 1;
+        seen.set(keyOf(item), turn);
+        return { item, turn };
+      })
+      .sort((a, b) => a.turn - b.turn)
+      .map(({ item }) => item);
+  };
+  const shuffled = items
     .map(item => ({ item, order: rng() })).sort((a, b) => a.order - b.order).map(({ item }) => item);
-  const seen = {};
-  return shuffled
-    .map(item => ({ item, round: seen[item.conceptId] = (seen[item.conceptId] || 0) + 1 }))
-    .sort((a, b) => a.round - b.round)
-    .slice(0, count)
-    .map(({ item }) => item);
+  const varied = inTurns(shuffled, item => `${item.source}:${item.conceptId}`);
+  return inTurns(varied, item => item.source).slice(0, count);
 }
 
 /* Keep a marked test. Returns the previous one with the same scope, or null. */
@@ -369,10 +378,11 @@ function recordTest(state, { goalId = null, right, total, now = Date.now() }) {
   return previous;
 }
 
-/* Whether enough was learned, and enough time has passed, to offer a test. */
-function isTestDue(state, now = Date.now()) {
+/* Whether enough was learned, and enough time has passed, to offer a test.
+   `skills` is how many learned skills and cards a test could ask about. */
+function isTestDue(state, skills, now = Date.now()) {
   const last = state.tests[state.tests.length - 1];
-  return testableObjectives(state).length >= MASTERY.TEST_OFFER_SKILLS
+  return skills >= MASTERY.TEST_OFFER_SKILLS
     && (!last || now - last.at >= MASTERY.TEST_OFFER_DAYS * 86400000);
 }
 
