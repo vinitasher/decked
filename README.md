@@ -95,7 +95,8 @@ allowance:
   factual accuracy.
 - Every new lesson is solved a second time without its answer key, and
   questions where the two answers differ are dropped. Learners see the
-  explanation from that second solve, not the writer's. Lessons stored before
+  explanation from that second solve, not the writer's. It also says what the
+  most tempting wrong option gets wrong. Lessons stored before
   this check are checked when a learner next opens them, and lessons whose
   explanations predate it get new ones in the background. Both make at most one
   attempt an hour and use the AI provider even for a free learner.

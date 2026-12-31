@@ -70,7 +70,9 @@ Repeating a question early never lengthens its schedule.
 
 - Content is AI-written. Structure is checked, and each question is solved again
   without its answer key; questions with two different answers are dropped.
-  The explanation shown comes from that second solve. It is not checked again.
+  The explanation shown comes from that second solve and is not checked again.
+  The solver can miss a wrong key: in the live evals of 31 December 2026 it
+  caught three of four flawed questions that the model once wrote.
   Facts in the lesson text are not checked. Every lesson step has Report a
   mistake.
 - Questions are multiple choice. A skill has up to three for its lesson, and
