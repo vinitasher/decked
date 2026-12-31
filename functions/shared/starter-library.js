@@ -70,5 +70,5 @@ export function starterLesson(goalId, conceptId) {
       return { objective, prompt, options: [...wrong.slice(0, correct), right, ...wrong.slice(correct)], correct, explanation };
     })
   }, concept);
-  return { ...lesson, checked: true, extended: true };
+  return { ...lesson, checked: true, explained: true, extended: true };
 }

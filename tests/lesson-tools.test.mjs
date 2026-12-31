@@ -36,7 +36,7 @@ test('lesson tools run Decked’s own writer, with every provider call going thr
     seen.push(body.model);
     if (body.messages[0].content.startsWith('You are teaching')) return rawLesson(concept);
     const { questions } = validateLesson(rawLesson(concept), concept);
-    return { answers: questions.map(({ id, correct }) => ({ id, answer: correct })) };
+    return { answers: questions.map(({ id, correct }) => ({ id, answer: correct, explanation: 'Worked out again from the question itself.' })) };
   });
   assert.equal(value.error, null);
   assert.equal(value.lesson.checked, true);
@@ -45,7 +45,7 @@ test('lesson tools run Decked’s own writer, with every provider call going thr
 
 test('lesson tools report the solver’s answers and pass provider failures on', async () => {
   const lesson = validateLesson(rawLesson(concept), concept);
-  const answers = lesson.questions.map(({ id }, index) => ({ id, answer: index % 4 }));
+  const answers = lesson.questions.map(({ id }, index) => ({ id, answer: index % 4, explanation: 'Worked out again from the question itself.' }));
   const solved = await tool('solve', { lesson }, () => ({ answers }));
   assert.deepEqual(solved.value.answers, Object.fromEntries(answers.map(({ id, answer }) => [id, answer])));
   const failed = await tool('solve', { lesson }, () => 503);

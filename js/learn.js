@@ -150,8 +150,8 @@ Object.assign(APP, {
         const stored = JSON.parse(localStorage.getItem(key) || 'null');
         if (stored?.concept === conceptId && Array.isArray(stored.questions)) copy = stored;
       } catch (_) { /* unreadable local copy: load it again */ }
-      // A copy from before answers were checked may mark a wrong one as right.
-      if (copy?.checked) return copy;
+      // A copy from before answers and explanations were checked may hold wrong ones.
+      if (copy?.checked && copy.explained) return copy;
       let lesson;
       for (let attempt = 0; !lesson; attempt++) {
         try {

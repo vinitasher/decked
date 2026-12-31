@@ -4,6 +4,9 @@ Status: Implemented
 
 Plan: [learn-any-concept-plan.md](learn-any-concept-plan.md)
 
+Charter jobs ([docs/CHARTER.md](../docs/CHARTER.md)): Educate and Revise. Its questions and
+explanations are also what Test uses.
+
 ## Problem
 
 Decked teaches a fixed catalog of system design topics. A learner cannot name a
@@ -67,6 +70,9 @@ Repeating a question early never lengthens its schedule.
 
 - Content is AI-written. Structure is checked, and each question is solved again
   without its answer key; questions with two different answers are dropped.
+  The explanation shown comes from that second solve and is not checked again.
+  The solver can miss a wrong key: in the live evals of 31 December 2026 it
+  caught three of four flawed questions that the model once wrote.
   Facts in the lesson text are not checked. Every lesson step has Report a
   mistake.
 - Questions are multiple choice. A skill has up to three for its lesson, and

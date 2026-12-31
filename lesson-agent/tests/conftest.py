@@ -58,7 +58,12 @@ def solve_all(body: dict[str, Any], wrong: dict[str, int] | None = None) -> dict
     chosen = wrong or {}
     return {
         "answers": [
-            {"id": q["id"], "working": "worked out", "answer": chosen.get(q["prompt"], q["options"].index("right"))}
+            {
+                "id": q["id"],
+                "working": "worked out",
+                "answer": chosen.get(q["prompt"], q["options"].index("right")),
+                "explanation": "It follows directly from the definition in this part.",
+            }
             for q in asked(body)
         ]
     }

@@ -156,13 +156,16 @@ test('without Pro, a path only leads to lessons that exist', async () => {
   assert.equal(app._learnStep(goal).conceptId, 'chloroplast-structure');
 });
 
-test('a saved lesson from before answers were checked is loaded again', async () => {
+test('a saved lesson from before answers and explanations were checked is loaded again', async () => {
   const { app, store } = createApp();
   const key = 'sdf_lesson_photosynthesis:light-energy';
   const old = { concept: 'light-energy', questions: [], title: 'old copy' };
   store.set(key, JSON.stringify(old));
   assert.notEqual((await app._loadLesson('photosynthesis', 'light-energy')).title, 'old copy');
   store.set(key, JSON.stringify({ ...old, checked: true }));
+  app._lessonRequests.clear();
+  assert.notEqual((await app._loadLesson('photosynthesis', 'light-energy')).title, 'old copy');
+  store.set(key, JSON.stringify({ ...old, checked: true, explained: true }));
   app._lessonRequests.clear();
   assert.equal((await app._loadLesson('photosynthesis', 'light-energy')).title, 'old copy');
 });
