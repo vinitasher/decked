@@ -5,10 +5,12 @@ from __future__ import annotations
 import json
 import os
 import uuid
+from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx
-from tern.core.model import ModelProvider, ModelRouter, Usage
+from tern.core.context import RunContext
+from tern.core.model import ModelChunk, ModelProvider, ModelRequest, ModelRouter, Usage
 from tern.providers import CostMeter, MeteredProvider, OpenAiProvider, ResilientProvider, SseClient
 
 from decked_lessons import bridge
@@ -16,7 +18,7 @@ from decked_lessons import bridge
 # Three companies, so that no model checks its own work.
 WRITER = "opencode:gpt-5.6-luna"
 SOLVER = "opencode:deepseek-v4.1-flash"
-ARBITER = "opencode:kimi-k3"
+ARBITER = "opencode:kimi-k3.1-pro"
 """Only used by the evals, to judge the finished lessons of both generators."""
 
 KEY = "OPENCODE_API_KEY"
@@ -28,19 +30,33 @@ def gateway(http: httpx.AsyncClient) -> ModelRouter:
     routing = bridge.routing()
     if not routing["url"].endswith(_CHAT):
         raise ValueError(f"expected a chat completions URL, got {routing['url']}")
-    provider = OpenAiProvider(
-        os.environ.get(KEY, ""),
-        routing["url"].removesuffix(_CHAT),
-        SseClient(http),
-        name="opencode",
-        key_env=KEY,
-        headers={"user-agent": routing["userAgent"]},
-        session_header="x-opencode-session",
-        max_tokens_field="max_tokens",
-        # As Decked sends it. DeepSeek also wants its reasoning back during tool calls, which Tern drops.
-        extra_body={"thinking": {"type": "disabled"}},
-    )
-    return ModelRouter([provider])
+
+    def provider(extra_body: dict[str, Any]) -> OpenAiProvider:
+        return OpenAiProvider(
+            os.environ.get(KEY, ""),
+            routing["url"].removesuffix(_CHAT),
+            SseClient(http),
+            key_env=KEY,
+            headers={"user-agent": routing["userAgent"]},
+            session_header="x-opencode-session",
+            max_tokens_field="max_tokens",
+            extra_body=extra_body,
+        )
+
+    # As Decked sends it. DeepSeek also wants its reasoning back during tool calls, which Tern drops.
+    return ModelRouter([_ByModel({model: provider(fields) for model, fields in routing["thinking"].items()})])
+
+
+class _ByModel:
+    """The field that limits thinking differs per model, and OpenCode refuses the wrong one."""
+
+    name = "opencode"
+
+    def __init__(self, providers: dict[str, OpenAiProvider]) -> None:
+        self._providers = providers
+
+    def stream(self, ctx: RunContext, request: ModelRequest) -> AsyncIterator[ModelChunk]:
+        return self._providers.get(request.model, self._providers["other"]).stream(ctx, request)
 
 
 def make_judge() -> ModelProvider:

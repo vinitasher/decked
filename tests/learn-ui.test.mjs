@@ -236,3 +236,72 @@ test('a revision fetches fresh questions for the next one', async () => {
   assert.deepEqual(asked, ['light-energy'], 'asked for once');
   assert.equal(JSON.parse(store.get('sdf_lesson_photosynthesis:light-energy')).extended, true);
 });
+
+async function learnTwoConcepts(app) {
+  await app.startGoal('photosynthesis');
+  for (let n = 0; n < 2; n++) { await app.continueLearnGoal('photosynthesis'); play(app); }
+}
+
+test('a test covers what was learned, says nothing until the end, then marks every answer', async () => {
+  const { app, element, store } = createApp();
+  await learnTwoConcepts(app);
+  await app.startLearnTest();
+  const session = app._learnSession;
+  const { answered } = app._learnTotals();
+  assert.equal(session.steps.length, app._learnTotals().learned * 2);
+  const missed = session.steps[0].conceptId;
+  const html = () => element('learn-session-content').innerHTML;
+  app.nextLearnStep();
+  assert.equal(session.index, 0, 'a question cannot be skipped by accident');
+  for (const [index, step] of session.steps.entries()) {
+    app.answerLearnQuestion(-1);
+    if (index) app.answerLearnQuestion(step.question.correct); // an answer can be changed
+    assert.doesNotMatch(html(), /learn-feedback|correct"|explanation/);
+    assert.equal(app._learnTotals().answered, answered, 'nothing is marked during the test');
+    app.nextLearnStep();
+  }
+  assert.match(html(), /You scored 75%/);
+  assert.match(html(), /Right answer: /);
+  assert.match(html(), /Firm up /);
+  assert.equal(app._learnTotals().answered, answered + 4);
+  assert.equal(app._learnStep(app._learnGoal('photosynthesis')).conceptId, missed, 'the missed skill goes back into its lesson');
+  assert.deepEqual({ ...app._learning().tests[0], at: 0 }, { at: 0, goalId: null, right: 3, total: 4 });
+  assert.equal(JSON.parse(store.get('sdf_sessions'))[0].title, 'Test');
+
+  await app.startLearnTest();
+  play(app);
+  assert.match(html(), /You scored 100%.*last time 75%/s);
+});
+
+test('an unfinished test is not marked, and the daily limit shortens a test', async () => {
+  const { app } = createApp();
+  await learnTwoConcepts(app);
+  const { answered } = app._learnTotals();
+  await app.startLearnTest('photosynthesis');
+  app.answerLearnQuestion(-1);
+  app.leaveLearnSession();
+  assert.equal(app._learnTotals().answered, answered);
+  assert.equal(app._learning().tests.length, 0);
+  app._freeQuestionsRemaining = () => 3;
+  await app.startLearnTest('photosynthesis');
+  assert.equal(app._learnSession.steps.length, 3);
+});
+
+test('the home screen offers learning, revision and a test, each when there is something to do', async () => {
+  const { app, element } = createApp();
+  app.renderLearnHome();
+  assert.equal(element('gym-learn-btn').textContent, 'Pick a concept');
+  assert.equal(element('gym-revise-btn').disabled, true);
+  assert.equal(element('gym-test-btn').disabled, true);
+  await learnTwoConcepts(app);
+  app.renderLearnHome();
+  assert.match(element('gym-revise-note').textContent, /Nothing is due. The next idea comes back in/);
+  assert.match(element('gym-test-note').textContent, /^4 questions on what you have learned/);
+  Object.values(app._learning().concepts)[0].results[0].nextReviewAt = 1;
+  app.renderLearnHome();
+  assert.match(element('gym-revise-note').textContent, /^1 idea due now/);
+  await app.openGymStation('revise');
+  assert.equal(app._learnSession.mode, 'review');
+  await app.openGymStation('test');
+  assert.equal(app._learnSession.mode, 'test');
+});

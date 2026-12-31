@@ -5,10 +5,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from tern.evals import EvalRun, EvalRunner, load_cases
+from tern.evals import EvalRun, EvalRunner, RunRecord, load_cases
 
 from decked_lessons import EVALS, cases, cli, settled
 from decked_lessons.models import SOLVER
+from decked_lessons.scores import EVALUATORS
 from decked_lessons.targets import DeckedTarget
 
 from .conftest import FakeOpenCode, Reply, kind, opencode, raw_lesson, solve_all
@@ -30,9 +31,9 @@ def test_the_config_is_valid() -> None:
 async def test_the_case_files_are_up_to_date_and_alter_every_question_once() -> None:
     assert await cli.build_cases(check=True) == 0
     rows = load_cases(EVALS / "answers-decked.jsonl")
-    altered = [(c.data["lesson"], q) for c in rows for q in c.data["altered"]]
+    altered = [(c.data["lesson"], q) for c in rows for q in c.data.get("altered", {})]
     assert len(altered) == len(set(altered)) == len(await right_answers())
-    assert len(rows) == 26
+    assert len(rows) == 26 + len(list((EVALS / "mistakes").glob("*.json")))
     assert set(cases.CHECKS) == {"decked", "second-model", "second-model-calculator"}
 
 
@@ -98,7 +99,7 @@ def lessons(arbiter_wrong: dict[str, int]) -> Reply:
             plans = [json.loads(p.read_text(encoding="utf-8")) for p in (EVALS / "plans").glob("*.json")]
             assert PLAN in plans
             return raw_lesson(next(c for p in plans for c in p["concepts"] if f'This step: "{c["title"]}"' in text))
-        return solve_all(body, arbiter_wrong if model == "kimi-k3" else None)
+        return solve_all(body, arbiter_wrong if model == "kimi-k3.1-pro" else None)
 
     return reply
 
@@ -113,7 +114,7 @@ async def test_both_writers_are_marked_by_a_third_model(
     assert good.metrics["first_try"].mean == 1.0
     bad, fake = await evaluate(f"lessons-{writer}", lessons({"Objective 0, question 1?": 3}), 1)
     assert bad.metrics["keys_confirmed"].mean == 0.0
-    assert fake.calls[-1][1] == "kimi-k3"
+    assert fake.calls[-1][1] == "kimi-k3.1-pro"
     record = bad.cases[0].record
     assert record is not None
     (disputed,) = [r for r in record.data["arbiter"] if not r["agrees"]]
@@ -169,3 +170,22 @@ async def test_the_agent_may_only_write_lessons_once_it_beat_decked(
         metrics = {m: {"mean": 0.9} for m in ("lesson_written", "questions_kept")} | {"keys_confirmed": {"mean": keys}}
         (tmp_path / f"lessons-{writer}.report.json").write_text(json.dumps({"passed": passed, "metrics": metrics}))
     assert await cli.ready() == code
+
+
+def test_a_right_option_that_gives_itself_away_lowers_the_score() -> None:
+    fair = {"id": "0-0", "options": ["9 years", "64 years", "16 years", "about 18 years"], "correct": 0}
+    given_away = {
+        "id": "0-1",
+        "options": [
+            "576 years, from multiplying 72 by 8",
+            "9 years",
+            "0.1 years, from dividing 8 by 72",
+            "80 years, a sum",
+        ],
+        "correct": 1,
+    }
+    score = next(e for e in EVALUATORS if e.name == "options_alike")
+    record = RunRecord(outcome="answered")
+    assert score._fn({"lesson": {"questions": [fair]}}, record).value == 1.0
+    mixed = score._fn({"lesson": {"questions": [fair, given_away]}}, record)
+    assert (mixed.value, mixed.comment) == (0.5, "the right option stands out in ['0-1']")

@@ -11,7 +11,8 @@ import {
   OPENCODE_CHAT_URL,
   PRIMARY_MODEL,
   newOpencodeSessionId,
-  opencodeHeaders
+  opencodeHeaders,
+  thinkingOptions
 } from './model-routing.js';
 
 export const LEARN_PREFIX = 'learn:v1:';
@@ -191,6 +192,20 @@ export function validatePlan(raw, { id, name, level = 1 }) {
   };
 }
 
+/* A model writes the right answer apart from the wrong ones, because it often
+   names the wrong index. This puts the answer at a position that depends only on
+   the question. Questions that are already in the stored form stay as they are. */
+export function placeAnswer(item) {
+  if (typeof item?.answer !== 'string' || !Array.isArray(item.wrong)) return item;
+  const correct = [...String(item.prompt)].reduce((sum, char) => sum + char.codePointAt(0), 0) % 4;
+  return { ...item, options: item.wrong.toSpliced(correct, 0, item.answer), correct };
+}
+
+/* Two options with the same comparison text say the same: $608 and $608.00. */
+export function comparisonText(option) {
+  return option.toLowerCase().replace(/\d+\.\d+/g, number => String(Number(number)));
+}
+
 /* The questions that can be asked as they are, with ids that continue after the
    ones in `existing`: a learner's record names the questions they were asked. */
 export function usableQuestions(raw, objectiveCount, existing = []) {
@@ -200,14 +215,15 @@ export function usableQuestions(raw, objectiveCount, existing = []) {
   const nextId = count.map((_, objective) => Math.max(-1, ...existing
     .filter(question => question.objective === objective).map(question => Number(question.id.split('-')[1]))) + 1);
   existing.forEach(question => { count[question.objective]++; });
-  for (const item of Array.isArray(raw) ? raw : []) {
+  for (const written of Array.isArray(raw) ? raw : []) {
+    const item = placeAnswer(written);
     const prompt = cleanText(item?.prompt, 600);
     const explanation = cleanText(item?.explanation, 1000);
     const options = (Array.isArray(item?.options) ? item.options : []).map(option => cleanText(option, 300));
     const usable = Number.isInteger(item?.objective) && item.objective >= 0 && item.objective < objectiveCount
       && prompt.length >= 10 && explanation.length >= 20 && !prompts.has(prompt)
       && options.length === 4 && options.every(Boolean)
-      && new Set(options.map(option => option.toLowerCase())).size === 4
+      && new Set(options.map(comparisonText)).size === 4
       && Number.isInteger(item.correct) && item.correct >= 0 && item.correct < 4;
     if (!usable || count[item.objective] >= MAX_QUESTIONS) continue;
     prompts.add(prompt);
@@ -254,6 +270,18 @@ export function validateLesson(raw, concept) {
 /* ——— Prompts ——— */
 
 const JSON_ONLY = 'CRITICAL: Output ONLY the JSON. No markdown, no code fences, no surrounding text.';
+
+/* How every question is written. The order matters: the model solves the question
+   before it writes any option, so it cannot be left with options that miss the answer. */
+const ANSWER_FIELDS = `  - working: solve the question step by step, in at most 60 words. The learner never sees this. If the question turns out to be unclear or to have no single answer, change the question first.
+  - answer: the right answer that the working gives
+  - wrong: 3 answers that are wrong for certain, each the result of a mistake a real learner makes. Write them in the same form, length and detail as the right answer, so that nothing but the subject tells them apart: when the right answer is only a number, so are they. Never say in an answer which mistake it comes from. Never use "all of the above" or "none of the above".
+  - explanation: say in 1-3 sentences why the answer is right and what the most tempting wrong answer gets wrong. Refer to answers by their content, never by letter or number, because they are shuffled.`;
+
+const ANSWER_RULES = `- Exactly one answer to each question may be right. No wrong answer may equal the right one in another form, such as 0.5 and 1/2.
+- When the right answer includes a reason, the reason must be right too, and every wrong answer includes one as well.
+- Choose values that are easy to calculate with. Round results that do not come out even to 2 or 3 significant digits, and write "about" before them in every answer.
+- Write only finished text. Never show doubt or correct yourself in a section, answer or explanation.`;
 
 function coveredText(plan) {
   return plan.concepts
@@ -320,12 +348,10 @@ Return a JSON object with exactly these keys:
 - questions: exactly 3 objects per objective, each with:
   - objective: the objective's number
   - prompt: a self-contained question. The first of the three checks understanding, the second applies the idea to a new situation, the third asks the learner to predict, compare or diagnose.
-  - options: 4 different answers of similar length and detail. Wrong options are mistakes a real learner makes. Never use "all of the above" or "none of the above".
-  - explanation: work the answer out first, then say in 1-3 sentences why it is right and what the tempting wrong option gets wrong. Refer to options by their content, never by letter or number, because they are shuffled.
-  - correct: the 0-based index of the only option that matches the explanation. Vary it.
+${ANSWER_FIELDS}
 
 Rules:
-- Do every calculation again before you choose the correct option, and make sure that exactly one option is right.
+${ANSWER_RULES}
 - Be accurate. If something is debated or simplified, say so.
 - Answer every question from this lesson and the concepts already understood, nothing else.
 - Plain text only: no markdown and no LaTeX. Write formulas with Unicode, such as x² or ΔG = ΔH − TΔS.
@@ -349,12 +375,10 @@ Return a JSON object with exactly one key:
 - questions: exactly 3 objects per objective, each with:
   - objective: the objective's number
   - prompt: a self-contained question that tests the same skill in a new situation, with other values, names or cases than the questions above. Do not reword one of them.
-  - options: 4 different answers of similar length and detail. Wrong options are mistakes a real learner makes. Never use "all of the above" or "none of the above".
-  - explanation: work the answer out first, then say in 1-3 sentences why it is right and what the tempting wrong option gets wrong. Refer to options by their content, never by letter or number, because they are shuffled.
-  - correct: the 0-based index of the only option that matches the explanation. Vary it.
+${ANSWER_FIELDS}
 
 Rules:
-- Do every calculation again before you choose the correct option, and make sure that exactly one option is right.
+${ANSWER_RULES}
 - Ask nothing that this step does not teach.
 - Plain text only: no markdown and no LaTeX.
 - Write in the language of the step's title.
@@ -379,7 +403,7 @@ Return a JSON object with exactly one key:
   - id: the question's id
   - working: the calculation or reasoning, in at most 40 words
   - answer: the 0-based index of the right option, or -1 if no option or more than one option is right
-  - explanation: 1-3 sentences for the learner on why the right option is right, in the language of the question. You may add the mistake behind one wrong option, but only if you worked it through and it leads to exactly that option; otherwise leave it out. Refer to options by their content, never by letter or number, because they are shuffled.
+  - explanation: 1-3 sentences for the learner on why the right option is right, in the language of the question. You may add the mistake behind one wrong option, but only if you worked it through and it leads to exactly that option; otherwise leave it out. Refer to options by their content, never by letter or number, because they are shuffled. Write only finished text, and never show doubt or correct yourself in it.
 
 Plain text only: no markdown and no LaTeX.
 
@@ -405,7 +429,7 @@ export async function generateValidJson(env, prompt, validate, deadline = Date.n
           messages: [{ role: 'user', content: prompt }],
           max_tokens: 8192,
           temperature: 0.4,
-          thinking: { type: 'disabled' }
+          ...thinkingOptions(model)
         }),
         signal: AbortSignal.timeout(Math.min(ATTEMPT_TIMEOUT_MS, remaining))
       });

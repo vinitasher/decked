@@ -5,7 +5,8 @@ import {
   CARD_MODEL_SEQUENCE,
   OPENCODE_CHAT_URL,
   newOpencodeSessionId,
-  opencodeHeaders
+  opencodeHeaders,
+  thinkingOptions
 } from '../shared/model-routing.js';
 import { countScenarioRequirements, difficultyFromScenario } from '../shared/requirement-count.js';
 import { getOptionPrerequisites } from '../shared/production-option-prerequisites.js';
@@ -432,7 +433,7 @@ export async function onRequest(context) {
           messages: [{ role: 'user', content: prompt }],
           max_tokens: 8192,
           temperature: 0.7,
-          thinking: { type: 'disabled' }
+          ...thinkingOptions(models[attempt])
         }),
         signal: AbortSignal.timeout(120000)
       });

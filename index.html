@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Decked — Learn Any Concept</title>
-<meta name="description" content="Learn any concept, in any subject. Decked breaks it into what it depends on, teaches each part, and keeps it fresh with spaced repetition.">
-<meta property="og:title" content="Decked — Learn Any Concept">
-<meta property="og:description" content="Learn any concept, in any subject. Decked breaks it into what it depends on, teaches each part, and keeps it fresh with spaced repetition.">
+<title>Decked — A Gym for Your Mind</title>
+<meta name="description" content="A gym for your mind. Learn any concept in any subject, revise it before you forget it, and test what you really know.">
+<meta property="og:title" content="Decked — A Gym for Your Mind">
+<meta property="og:description" content="A gym for your mind. Learn any concept in any subject, revise it before you forget it, and test what you really know.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://decked.pages.dev">
 <meta property="og:image" content="/icon-512.png">
@@ -32,22 +32,26 @@
       <div id="upgrade-banner" class="upgrade-banner hidden"></div>
       <div class="welcome-title-row">
         <div>
-          <span class="eyebrow">Learn anything, from the ground up</span>
+          <span class="eyebrow">Learn · Revise · Test</span>
           <h1>Decked<span class="status-badge" title="Stage: beta">Beta</span></h1>
-          <p class="subtitle">Name a concept. Understand it, then remember it.</p>
+          <p class="subtitle">A gym for your mind.</p>
         </div>
         <button id="theme-toggle" class="btn btn-sm btn-outline theme-toggle" onclick="APP.toggleTheme()" aria-label="Toggle color theme">🌙</button>
       </div>
       <div id="quota-bar" class="quota-bar hidden"></div>
     </div>
     <section id="intro-hero" class="intro welcome-hero" aria-labelledby="intro-heading">
-      <h2 id="intro-heading">Learn any concept until you know all of it</h2>
-      <p>Pick anything, in any subject. Decked breaks it into the ideas it depends on, teaches them in order, tests every one, and brings each back before you forget it.</p>
+      <h2 id="intro-heading">Train your mind on anything</h2>
+      <ul class="intro-pillars">
+        <li><strong>Learn.</strong> Name any concept. Decked teaches the ideas it depends on, in order.</li>
+        <li><strong>Revise.</strong> Each idea comes back before you are likely to forget it.</li>
+        <li><strong>Test.</strong> Take a test with no hints, and see what you really know.</li>
+      </ul>
     </section>
     <section id="game-hud" class="game-hud hidden" aria-labelledby="game-hud-title">
       <div class="game-hud-top">
         <div class="game-hud-status">
-          <span class="eyebrow">Today</span>
+          <span class="eyebrow">Today’s workout</span>
           <h2 id="game-hud-title" class="game-hud-title"><span id="game-next-up">Up next</span></h2>
           <p class="game-hud-meta"><strong id="game-xp-today">0 XP today</strong> · <span id="game-xp-total">0 this week · 0 total</span> · <span id="game-streak">🔥 0-day streak</span></p>
         </div>
@@ -59,8 +63,25 @@
       <h3 class="game-quests-title">Today's quests</h3>
       <ul id="game-quests" class="game-quests"></ul>
     </section>
+    <section id="gym" class="gym hidden" aria-label="Learn, revise and test">
+      <div class="gym-station">
+        <h2>📖 Learn</h2>
+        <p id="gym-learn-note"></p>
+        <button id="gym-learn-btn" type="button" class="btn btn-sm btn-outline" aria-describedby="gym-learn-note" onclick="APP.openGymStation('learn')">Learn</button>
+      </div>
+      <div class="gym-station">
+        <h2>🔁 Revise</h2>
+        <p id="gym-revise-note"></p>
+        <button id="gym-revise-btn" type="button" class="btn btn-sm btn-outline" aria-describedby="gym-revise-note" onclick="APP.openGymStation('revise')">Revise</button>
+      </div>
+      <div class="gym-station">
+        <h2>🎯 Test</h2>
+        <p id="gym-test-note"></p>
+        <button id="gym-test-btn" type="button" class="btn btn-sm btn-outline" aria-describedby="gym-test-note" onclick="APP.openGymStation('test')">Test me</button>
+      </div>
+    </section>
     <section id="learn-home" class="learn-home" aria-labelledby="learn-home-title">
-      <h2 id="learn-home-title">🎯 What do you want to learn?</h2>
+      <h2 id="learn-home-title">📖 What do you want to learn?</h2>
       <p>Name a concept from any subject. You skip what you already know and learn the rest in order.</p>
       <form id="learn-form" class="learn-form" onsubmit="event.preventDefault();APP.submitLearnGoal()">
         <label for="learn-input" class="sr-only">Concept to learn</label>
@@ -74,7 +95,6 @@
         <button type="button" onclick="APP.startExample(this)">Musical scales</button>
       </div>
       <p class="learn-home-note">Paths already in the library are free. Writing a new one needs Pro. The concept name is sent to our AI provider, and the lessons are shared with other learners, so leave out personal details.</p>
-      <button id="learn-review-btn" type="button" class="btn btn-success hidden" onclick="APP.startLearnReview()">🔁 Revise what you know</button>
       <div class="subject-links learn-own-cards">
         <button type="button" class="btn btn-sm btn-outline" onclick="APP.showCreateCard()">✏️ Write your own card</button>
         <button type="button" class="btn btn-sm btn-outline hidden my-cards-btn" onclick="APP.startMyCards()">🃏 Practice my cards</button>
@@ -127,6 +147,7 @@
         <li><strong>Learn one idea at a time.</strong> Each is explained with an example, then tested straight away. Missed ideas come back in the same session.</li>
         <li><strong>Skip what you know.</strong> A quick check lets you pass over an idea without the lesson.</li>
         <li><strong>Keep it.</strong> Spaced repetition brings every idea back before you are likely to forget it. A concept is mastered once you have recalled all of it over time.</li>
+        <li><strong>Test yourself.</strong> Up to ten questions across what you have learned, marked only at the end. Anything you miss goes back into your lessons.</li>
       </ol>
       </details>
       <details class="about-details">

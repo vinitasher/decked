@@ -197,7 +197,7 @@ test('the letter of the right answer varies between own cards', () => {
 test('the app introduces itself as a platform for any subject', () => {
   assert.equal(JSON.parse(manifest).name, 'Decked');
   for (const source of [html, manifest]) assert.doesNotMatch(source, /System Design Flashcards|SysDesign|interview/i);
-  assert.match(html, /<title>Decked — Learn Any Concept<\/title>/);
+  assert.match(html, /<title>Decked — A Gym for Your Mind<\/title>/);
   // Learning goals come before the built-in subject.
   assert.ok(html.indexOf('id="learn-home"') < html.indexOf('id="system-design-home"'));
 });

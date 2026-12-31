@@ -264,6 +264,17 @@ async def probe(opencode: OpenCode) -> int:
             if not usage.total:
                 raise RuntimeError("no token usage reported, so its cost cannot be counted")
             print(f"{model}: ok, {usage.input_tokens} in, {usage.output_tokens} out")
+            name = model.removeprefix("opencode:")
+            body = {"model": name, "messages": [{"role": "user", "content": "Reply with the word ok."}]}
+            fields = bridge.routing()["thinking"]
+            body |= {"max_tokens": 200, "temperature": 0.4, **fields.get(name, fields["other"])}
+            status, text = await opencode.fetch(body, new_session(), [])
+            if status != 200:
+                raise RuntimeError(f"Decked's own request got HTTP {status}: {text[:300]}")
+            spent = json.loads(text)["usage"].get("opencode") or {}
+            if spent.get("list_cost"):
+                factor = spent["allowance"] / spent["list_cost"]
+                print(f"{model}: each dollar at list price uses ${factor:.2f} of the plan's allowance")
         except Exception as e:
             failed += 1
             print(f"::error::{model}: {type(e).__name__}: {str(e)[:300]}")

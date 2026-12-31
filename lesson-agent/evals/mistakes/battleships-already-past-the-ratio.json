@@ -1,0 +1,110 @@
+{
+  "lesson": {
+    "concept": "rivalry-and-nationalism",
+    "title": "Rivalry and nationalism",
+    "intro": "Having seen how alliances divided Europe, this step asks why relations within those alliance blocs became so tense before 1914. It focuses on how the naval race worsened Britain’s relationship with Germany and how Balkan nationalism threatened Austria-Hungary.",
+    "sections": [
+      {
+        "objective": 0,
+        "heading": "The naval race and Anglo-German tension",
+        "body": "A naval race is a competition between countries to build larger and more powerful fleets. A fleet is a country’s organized group of warships. Britain depended on its navy to protect its island, overseas empire, trade routes, and food supplies. Germany, whose economy and empire were growing, wanted a navy capable of defending its interests and giving it greater international influence.\n\nIn 1898 and 1900, Germany passed naval laws to expand its fleet. Britain regarded this as a direct threat because Germany was building ships near the North Sea, close to Britain. In 1906, Britain launched HMS Dreadnought, a battleship more powerful than earlier ships, encouraging an expensive new competition. Britain remained ahead overall, but German naval expansion made British leaders and the public more suspicious of Germany. The race therefore increased fear and hostility, even though neither side necessarily wanted an immediate war.",
+        "example": "In 1906 Britain launched HMS Dreadnought. Because it made older battleships much less valuable, Germany responded by continuing its own modern battleship program. Britain then concentrated on maintaining a numerical advantage, often described as two major ships for every one German ship. This competition made Germany appear a dangerous challenger to Britain."
+      },
+      {
+        "objective": 1,
+        "heading": "Balkan nationalism and Austria-Hungary",
+        "body": "Nationalism is the belief that people who share a language, culture, or history should govern themselves, often in their own nation-state. The Balkans were a region in southeastern Europe containing many national groups, including Serbs, Croats, Bosniaks, and others. The Ottoman Empire had ruled much of the region, but its power was weakening, allowing new states such as Serbia to become more independent.\n\nThis threatened Austria-Hungary, a multinational empire whose territory included many Slavic peoples. Slavs are peoples connected by related languages and cultures. Serbian nationalism encouraged South Slavs to unite, including some who lived inside Austria-Hungary. Austrian leaders feared that Serbia would inspire rebellion and break up the empire. Russia supported Serbia partly because it claimed to protect Slavic peoples and wanted influence in the Balkans. Thus local nationalist disputes could draw in larger powers and endanger the European alliance system.",
+        "example": "Bosnia-Herzegovina was formally annexed, or taken under direct control, by Austria-Hungary in 1908. Serbia opposed this because many Serbs lived there and Serbian nationalists hoped to unite South Slavs. The annexation increased hostility between Serbia and Austria-Hungary and showed why Balkan nationalism threatened imperial control."
+      }
+    ],
+    "misconceptions": [
+      "Mistake: Britain and Germany were already fighting a naval war. Correction: They were competing through shipbuilding and military planning, which increased fear without becoming an actual war before 1914.",
+      "Mistake: Balkan nationalism was only a disagreement between Serbia and Austria-Hungary. Correction: Russia’s support for Serbia and the wider alliance system could turn a regional crisis into a European conflict.",
+      "Mistake: Every person in Austria-Hungary wanted independence. Correction: National feeling was strong among some groups, but loyalties varied and the empire contained many different communities."
+    ],
+    "recap": "Germany’s naval expansion made Britain fear for its security and empire, turning economic and imperial rivalry into strategic hostility. Balkan nationalism challenged Austria-Hungary’s multinational empire, while Russian support for Serbia made local disputes more dangerous.",
+    "questions": [
+      {
+        "id": "0-0",
+        "objective": 0,
+        "prompt": "Why did Germany’s naval expansion worsen relations with Britain before 1914?",
+        "options": [
+          "It threatened Britain’s reliance on naval protection for trade, empire, and national security.",
+          "It forced Britain to abandon its overseas empire and become a land power.",
+          "It gave Germany control of every major European port and trade route.",
+          "It caused Britain to join Germany in opposing France and Russia."
+        ],
+        "correct": 0,
+        "explanation": "Germany’s growing fleet challenged Britain’s traditional naval security and made British leaders fear for trade routes and the empire. The option claiming Britain abandoned its empire is wrong because Britain expanded naval efforts instead."
+      },
+      {
+        "id": "0-1",
+        "objective": 0,
+        "prompt": "Britain has 20 modern battleships and Germany has 13. If Britain wants two modern battleships for every German one, how many more does Germany need before Britain must build more to keep that ratio?",
+        "options": [
+          "Germany needs 7 more, producing 20 to 20 and eliminating Britain’s advantage.",
+          "Germany needs 3 more, producing 16 to 20 and creating a 5:4 ratio.",
+          "Germany needs 10 more, producing 23 to 20 and giving Germany superiority.",
+          "Germany needs 1 more, producing 14 to 20 and creating a 3:2 ratio."
+        ],
+        "correct": 3,
+        "explanation": "Two times Germany’s 13 ships is 26, so Britain’s 20 ships do not currently provide a 2:1 ratio. Germany would need 3 more to reach 16, after which Britain would need 32 to maintain 2:1; therefore the stated options do not correctly describe the threshold. However, the question asks how many Germany needs before Britain must build more: Germany needs 1 more, reaching 14, because 20 is no longer at least two times Germany’s fleet. The tempting three-more option calculates the wrong target."
+      },
+      {
+        "id": "0-2",
+        "objective": 0,
+        "prompt": "Britain has 20 modern battleships and Germany has 9. Britain wants to maintain at least two modern battleships for every German one. How many additional modern battleships can Germany build before Britain must build another to keep that ratio?",
+        "options": [
+          "Germany can build 1 more, reaching 10 while Britain still has the required 2:1 ratio.",
+          "Germany can build 2 more, reaching 11 while Britain still has the required 2:1 ratio.",
+          "Germany cannot build any more because 20 is already less than twice 9.",
+          "Germany can build 11 more, reaching 20 and making the fleets equal in size."
+        ],
+        "correct": 0,
+        "explanation": "Twenty divided by two is 10, so Germany can have up to 10 ships while Britain’s 20 ships maintain a 2:1 ratio. Starting from 9, Germany can therefore add 1; the tempting option of 2 more would give Germany 11, requiring Britain to have 22 ships."
+      },
+      {
+        "id": "1-0",
+        "objective": 1,
+        "prompt": "Why did Serbian nationalism worry Austria-Hungary?",
+        "options": [
+          "Serbia wanted to replace Austria-Hungary’s emperor with a German monarch.",
+          "Serbian nationalism could encourage South Slavs inside Austria-Hungary to seek unity or independence.",
+          "Serbia controlled most of Austria-Hungary’s factories and threatened its industrial economy.",
+          "Serbian leaders planned to convert Austria-Hungary into an Ottoman province."
+        ],
+        "correct": 1,
+        "explanation": "Serbian nationalism supported the idea that South Slavs should unite, including Slavs living inside Austria-Hungary. This threatened the empire’s territorial unity. The economic and Ottoman explanations do not describe the main nationalist danger."
+      },
+      {
+        "id": "1-1",
+        "objective": 1,
+        "prompt": "Austria-Hungary rules 6 million South Slavs, while neighboring Serbia has 3 million people and calls for South-Slav unity. What is the clearest danger to Austria-Hungary?",
+        "options": [
+          "Its South-Slav subjects might be encouraged to demand autonomy or join Serbia.",
+          "Serbia could automatically defeat Austria-Hungary because its population was half as large.",
+          "Austria-Hungary would lose all support from Russia because Russia opposed Slavic causes.",
+          "South-Slav nationalism would strengthen imperial loyalty by removing cultural differences."
+        ],
+        "correct": 0,
+        "explanation": "The relevant danger is political: nationalist ideas from Serbia could inspire Austria-Hungary’s South-Slav population to seek autonomy, independence, or union with Serbia. A smaller population does not automatically guarantee military victory, and Russia generally used Slavic support to increase its influence."
+      },
+      {
+        "id": "1-2",
+        "objective": 1,
+        "prompt": "Why could a crisis between Austria-Hungary and Serbia become a wider European crisis?",
+        "options": [
+          "Because Balkan nationalism had already ended every empire in Europe.",
+          "Because Serbia was the largest industrial power and controlled Britain’s navy.",
+          "Because Russia supported Serbia, while alliance commitments could bring in other great powers.",
+          "Because Austria-Hungary and Serbia shared the same government and could not negotiate."
+        ],
+        "correct": 2,
+        "explanation": "Russia’s support for Serbia meant that an Austro-Serbian confrontation could involve Russia, and alliance relationships could then draw in other great powers. The other options invent political or military facts that did not explain the danger."
+      }
+    ]
+  },
+  "wrong": [
+    "0-1"
+  ]
+}

@@ -47,6 +47,8 @@ async def test_a_good_lesson_is_solved_by_another_company_without_the_key() -> N
     assert [t["function"]["name"] for t in solver["tools"]] == ["calculate"]
     assert all(set(q) == {"id", "prompt", "options"} for q in asked(solver))
     assert solver["thinking"] == {"type": "disabled"}
+    writer = fake.calls[0][2]
+    assert (writer["reasoning_effort"], "thinking" in writer) == ("low", False)
     assert fake.headers[0]["user-agent"] == "decked/1.0"
     assert fake.headers[0]["x-opencode-session"] == "decked-test"
 

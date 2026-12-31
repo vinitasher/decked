@@ -20,9 +20,11 @@ import {
   buildAnswerCheckPrompt,
   buildLessonPrompt,
   checkAnswers,
+  comparisonText,
   confirmedQuestions,
   generateValidJson,
   goalIdForName,
+  placeAnswer,
   solveQuestions,
   usableQuestions,
   validateLesson,
@@ -33,7 +35,8 @@ import {
   FALLBACK_MODEL,
   OPENCODE_CHAT_URL,
   OPENCODE_USER_AGENT,
-  PRIMARY_MODEL
+  PRIMARY_MODEL,
+  thinkingOptions
 } from '../functions/shared/model-routing.js';
 import { STARTER_NAMES, starterLesson, starterPlan } from '../functions/shared/starter-library.js';
 
@@ -48,7 +51,8 @@ const SAMPLE_CONCEPT = {
 
 const OPS = {
   routing: () => ({
-    url: OPENCODE_CHAT_URL, userAgent: OPENCODE_USER_AGENT, models: [PRIMARY_MODEL, FALLBACK_MODEL]
+    url: OPENCODE_CHAT_URL, userAgent: OPENCODE_USER_AGENT, models: [PRIMARY_MODEL, FALLBACK_MODEL],
+    thinking: { [PRIMARY_MODEL]: thinkingOptions(PRIMARY_MODEL), other: thinkingOptions('') }
   }),
   starters: () => STARTER_NAMES.map(name => {
     const plan = starterPlan(goalIdForName(name));
@@ -69,10 +73,10 @@ const OPS = {
   /* Changes when the way Decked writes or checks a lesson changes, and not when
      something else in learn.js does. */
   fingerprint: () => createHash('sha256').update(JSON.stringify([
-    PRIMARY_MODEL, FALLBACK_MODEL,
+    PRIMARY_MODEL, FALLBACK_MODEL, thinkingOptions(PRIMARY_MODEL), thinkingOptions(FALLBACK_MODEL),
     buildLessonPrompt({ title: 'Sample', concepts: [SAMPLE_CONCEPT] }, SAMPLE_CONCEPT),
     buildAnswerCheckPrompt({ sections: [{ heading: 'H', body: 'B' }], questions: [] }),
-    ...[validateLesson, usableQuestions, generateValidJson, solveQuestions, confirmedQuestions, checkAnswers, writeLesson].map(String)
+    ...[validateLesson, usableQuestions, placeAnswer, comparisonText, generateValidJson, solveQuestions, confirmedQuestions, checkAnswers, writeLesson].map(String)
   ])).digest('hex').slice(0, 16)
 };
 

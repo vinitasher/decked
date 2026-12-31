@@ -10,7 +10,8 @@ const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const context = vm.createContext({});
 vm.runInContext(`${await read('../js/srs.js')}\n${await read('../js/mastery.js')}
 globalThis.m = { MASTERY, normalizeLearningState, addGoal, removeGoal, ensureConcept, classifyGoal, goalProgress,
-  recordObjectiveAnswer, dueObjectives, nextStep, lessonSteps, pickQuestion, pendingObjectives };`, context);
+  recordObjectiveAnswer, dueObjectives, nextStep, lessonSteps, pickQuestion, pendingObjectives,
+  testableObjectives, buildTest, recordTest, isTestDue };`, context);
 const { m } = context;
 const plain = value => JSON.parse(JSON.stringify(value));
 
@@ -151,7 +152,7 @@ test('stored state survives a round trip and corrupt state is dropped', () => {
     goals: [{ id: "x');alert(1", concepts: plan.concepts }, { id: 'ok', concepts: [] }, null],
     concepts: { "a'b": state.concepts['light-energy'], good: { goalId: 'g', objectives: ['x'], results: 'no' } }
   });
-  assert.deepEqual(plain(bad), { goals: [], concepts: { good: { goalId: 'g', title: 'good', objectives: ['x'], results: [null] } } });
+  assert.deepEqual(plain(bad), { goals: [], tests: [], concepts: { good: { goalId: 'g', title: 'good', objectives: ['x'], results: [null] } } });
 });
 
 test('someone who studies at the same hour finds yesterday’s reviews due', () => {
@@ -162,4 +163,32 @@ test('someone who studies at the same hour finds yesterday’s reviews due', () 
   m.recordObjectiveAnswer(entry, 0, { correct: true, now: T0 });
   assert.ok(entry.results[0].nextReviewAt < T0 + DAY);
   assert.ok(entry.results[0].nextReviewAt > T0 + DAY - m.MASTERY.EARLY_REVIEW_MS - 1);
+});
+
+test('a test asks one skill from every learned concept before a second from any', () => {
+  const { state, goal } = start();
+  assert.equal(m.buildTest(state).length, 0);
+  learn(state, goal, 'light-energy');
+  learn(state, goal, 'chloroplast-structure');
+  m.ensureConcept(state, goal, 'light-reactions');
+  for (const random of [0, 0.4, 0.9]) {
+    const picked = m.buildTest(state, [goal], 3, () => random);
+    assert.equal(picked.length, 3);
+    assert.equal(new Set(picked.slice(0, 2).map(item => item.conceptId)).size, 2);
+    assert.ok(picked.every(item => item.conceptId !== 'light-reactions'), 'only learned skills are tested');
+  }
+});
+
+test('marked tests are kept, compared by scope, and offered weekly', () => {
+  const { state, goal } = start();
+  goal.concepts.forEach(concept => learn(state, goal, concept.id));
+  assert.ok(m.testableObjectives(state).length >= m.MASTERY.TEST_OFFER_SKILLS);
+  assert.equal(m.isTestDue(state, T0), true);
+  assert.equal(m.recordTest(state, { right: 7, total: 10, now: T0 }), null);
+  assert.equal(m.recordTest(state, { goalId: goal.id, right: 4, total: 4, now: T0 }), null);
+  assert.equal(m.recordTest(state, { right: 9, total: 10, now: T0 }).right, 7);
+  assert.equal(m.isTestDue(state, T0 + 6 * DAY), false);
+  assert.equal(m.isTestDue(state, T0 + 7 * DAY), true);
+  assert.deepEqual(plain(m.normalizeLearningState(plain(state))), plain(state));
+  assert.deepEqual(plain(m.normalizeLearningState({ tests: [null, { at: 1, right: 3, total: 2 }, { at: 1, right: 0, total: 0 }] }).tests), []);
 });

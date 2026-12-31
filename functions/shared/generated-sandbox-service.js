@@ -10,7 +10,8 @@ import {
   API_MODEL_SEQUENCE,
   OPENCODE_CHAT_URL,
   newOpencodeSessionId,
-  opencodeHeaders
+  opencodeHeaders,
+  thinkingOptions
 } from './model-routing.js';
 import {
   buildGeneratedSandboxPrompt,
@@ -90,7 +91,7 @@ export async function generateGeneratedSandboxDefinition(env, topic) {
           messages: [{ role: 'user', content: buildGeneratedSandboxPrompt(topic) }],
           max_tokens: 4096,
           temperature: 0.4,
-          thinking: { type: 'disabled' }
+          ...thinkingOptions(API_MODEL_SEQUENCE[attempt])
         }),
         signal: controller.signal
       });

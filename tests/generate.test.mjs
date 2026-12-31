@@ -102,6 +102,14 @@ test('correct-letter selection maps four equal intervals and safe boundaries to 
   assert.equal(selectCorrectLetter(() => Number.NaN), 'A');
 });
 
+/* OpenCode Go answers 400 to `thinking` on a GPT model, which silently sent every
+   request to the fallback. */
+function assertThinkingFields({ model, thinking, reasoning_effort }) {
+  assert.deepEqual({ thinking, reasoning_effort }, model === 'gpt-5.6-luna'
+    ? { thinking: undefined, reasoning_effort: 'low' }
+    : { thinking: { type: 'disabled' }, reasoning_effort: undefined });
+}
+
 test('generated content uses Luna first and DeepSeek as the fallback', () => {
   assert.deepEqual(API_MODEL_SEQUENCE, ['gpt-5.6-luna', 'deepseek-v4.1-flash']);
   assert.deepEqual(CARD_MODEL_SEQUENCE, [
@@ -280,7 +288,9 @@ test('generation falls back when the primary model is unavailable and caches the
 
   globalThis.fetch = async (url, options) => {
     attempts++;
-    models.push(JSON.parse(options.body).model);
+    const body = JSON.parse(options.body);
+    models.push(body.model);
+    assertThinkingFields(body);
     assert.equal(url, 'https://opencode.ai/zen/go/v1/chat/completions');
     assert.equal(options.headers['User-Agent'], 'decked/1.0');
     sessions.push(options.headers['x-opencode-session']);

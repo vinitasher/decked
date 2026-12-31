@@ -7,7 +7,7 @@ plugins:
   evaluators: [decked_lessons.scores:EVALUATORS]
   judges: [decked_lessons.scores:TEACHING]
 judges:
-  model: opencode:kimi-k3
+  model: opencode:kimi-k3.1-pro
   provider: decked_lessons.models:make_judge
   dir: judges
   max_tokens: null          # the dollar cap below covers judges too
@@ -18,13 +18,13 @@ cost:
   prices:
     "opencode:gpt-5.6-luna": {input: 0.20, output: 1.20}
     "opencode:deepseek-v4.1-flash": {input: 0.30, output: 1.20}
-    "opencode:kimi-k3": {input: 3.00, output: 15.00}
+    "opencode:kimi-k3.1-pro": {input: 2.00, output: 10.00}
   max_usd: 4.0              # for one dataset run
 suites:
   answers:
     evaluators: [altered_key_caught, real_mistake_caught, good_question_kept, check_ran]
   lessons:
-    evaluators: [lesson_written, first_try, keys_confirmed, questions_kept]
+    evaluators: [lesson_written, first_try, keys_confirmed, questions_kept, options_alike]
   lessons-judged:
     extends: lessons
     judges: [teaching]
@@ -48,10 +48,11 @@ datasets:
     path: lessons-decked.jsonl
     suite: lessons
     case_timeout: 1500
+    thresholds: {options_alike: 0.95}
   lessons-agent:
     path: lessons-agent.jsonl
     suite: lessons
     case_timeout: 1500
-    thresholds: {lesson_written: 0.95, keys_confirmed: 1.0}
+    thresholds: {lesson_written: 0.95, keys_confirmed: 1.0, options_alike: 0.95}
     baseline: saved/lessons-agent.report.json
     max_drop: {first_try: 0.10}

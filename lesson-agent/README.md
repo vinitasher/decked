@@ -5,7 +5,7 @@ Two background tools for Decked's learning paths. Neither is part of the live si
 - **Evals** measure whether lessons teach well and whether their answer keys are right, for Decked's live generator and for the agent.
 - **The agent** writes the missing lessons of a path in the library and opens a pull request with them.
 
-Status: built and tested with scripted model replies. No live model run has been saved yet, so lesson quality is not gated, the agent refuses to write, and publishing is off.
+Status: in the saved live run of 2026-12-30 every answer key was confirmed, for Decked's generator and for the agent. The agent does not beat the generator, so it refuses to write, and publishing is off.
 
 Both are Python on [Tern](https://github.com/vinitasher/tern) (a private repository) and call Decked's own prompts and validation through [`scripts/lesson-tools.mjs`](../scripts/lesson-tools.mjs), so there is no second copy of either.
 
@@ -46,30 +46,35 @@ flowchart TB
 
 | Dataset | Cases | Question it answers |
 |---|---|---|
-| `answers-decked` | 26 | How well does Decked's live answer check find wrong keys? |
-| `answers-second-model` | 26 | The same check by another company's model |
-| `answers-second-model-calculator` | 26 | The same, with a calculator. The agent uses this one |
-| `lessons-decked` | 24 | How good are lessons from Decked's live generator? |
-| `lessons-agent` | 24 | How good are the agent's? |
+| `answers-decked` | 30 | How well does Decked's live answer check find wrong keys? |
+| `answers-second-model` | 30 | The same check by another company's model |
+| `answers-second-model-calculator` | 30 | The same, with a calculator. The agent uses this one |
+| `lessons-decked` | 32 | How good are lessons from Decked's live generator? |
+| `lessons-agent` | 32 | How good are the agent's? |
 
 The answer cases are the 156 questions of the three ready-made paths. Each question appears twice, once with its right key and once with a wrong one. Altered keys are easier to catch than real mistakes, because the model that made a real mistake may repeat it, so real ones are scored separately.
 
-The lesson cases are 24 concepts from six fixed paths in `evals/plans`. A third company's model (Kimi) solves every finished lesson, so neither generator marks its own work.
+The lesson cases are 32 concepts from eight fixed paths in `evals/plans`. A third company's model (Kimi) solves every finished lesson, so neither generator marks its own work.
 
 A run passes when:
 
 - the agent's answer check catches at least 90% of altered keys and keeps at least 95% of good questions
 - the agent ends with a lesson for at least 95% of concepts
 - the third model agrees with every key in the agent's lessons
+- in at least 95% of the questions from either generator, the right option does not stand out as much longer or shorter than the wrong ones
 - the share of lessons that needed no rewrite falls at most 10 points below the committed run
 
-The `teaching` judge scores clarity. It stays report-only until it agrees with human labels.
+The `teaching` judge scores clarity. It stays report-only until it agrees with human labels, so a live run leaves it out unless you ask for it. In the run of 2026-12-29 it took $0.21 of $1.24. The third model's check of the keys took $0.76, and stays on because it decides whether a run passes.
+
+A second optional judge compares lessons side by side: the last saved run with the new one, and Decked's generator with the agent. It reads at most 8 pairs per comparison, picks the better lesson of each, and stops at $0.50. It never decides whether a run passes.
+
+Each report also shows what one passing lesson cost its writer.
 
 ### On a pull request
 
 [`lesson-evals.yml`](../.github/workflows/lesson-evals.yml) runs when lesson code changes. It costs nothing: it runs the tests and scores the saved outputs of the last live run again. It fails when the lesson code changed after that run.
 
-To run the real models, add the label `live-evals` to the pull request. Expect roughly $2 to $5. One dataset run cannot pass $4, and `evals/spend.jsonl` keeps all recorded live runs under $25. A run whose outputs are never committed is not counted there. When it finishes, download its `live-evals` artifact into `lesson-agent/evals/` and commit it.
+To run the real models, add the label `live-evals` to an open pull request, or choose "Run workflow" on the [Lesson evals](https://github.com/vinitasher/decked/actions/workflows/lesson-evals.yml) page. Tick the judges you want there, or add the labels `teaching-judge` and `side-by-side` to the pull request before `live-evals`. A full run without them costs roughly $1 at list prices. It draws on the same OpenCode Go allowance as the live site, and some models use that up several times faster than their list price: the run prints the factor for each model. Go stops answering for the rest of a five-hour window once 20% of the monthly allowance is used in it, so run a few datasets at a time if the plan is small. One dataset run cannot pass $4, and `evals/spend.jsonl` keeps all recorded live runs under $25. When it finishes, it commits its outputs to the branch. A run on `main` only keeps them as the `live-evals` artifact, to be downloaded into `lesson-agent/evals/` and committed. A run whose outputs are never committed is not counted in the $25.
 
 ### Settling a dispute
 
