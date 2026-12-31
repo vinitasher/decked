@@ -1,18 +1,18 @@
 {
   "schema": "tern-eval-report/1",
-  "run_id": "1dd572576572",
+  "run_id": "261e6414cf7a",
   "dataset": "answers-decked",
   "target": "decked",
-  "started_at_millis": 1798674265978,
-  "duration_millis": 33005,
+  "started_at_millis": 1798734402392,
+  "duration_millis": 97069,
   "passed": true,
-  "pass_rate": 1.0,
-  "cost_usd": 0.026038399999999993,
+  "pass_rate": 0.9333333333333333,
+  "cost_usd": 0.059223499999999984,
   "spend": {
-    "agent_usd": 0.0260384,
+    "agent_usd": 0.0592235,
     "judges_usd": 0.0,
     "other_usd": 0.0,
-    "per_pass_usd": 0.0008679466666666666,
+    "per_pass_usd": 0.002115125,
     "uncosted_cases": 0,
     "agent_paid_earlier": false
   },
@@ -38,7 +38,7 @@
       "delta": null
     },
     "good_question_kept": {
-      "mean": 1.0,
+      "mean": 0.9944444444444444,
       "n": 30,
       "not_applicable": 0,
       "pass_mark": 1.0,
@@ -47,7 +47,7 @@
       "delta": null
     },
     "real_mistake_caught": {
-      "mean": 1.0,
+      "mean": 0.75,
       "n": 4,
       "not_applicable": 26,
       "pass_mark": 1.0,
@@ -606,9 +606,11 @@
     },
     {
       "id": "musical-scales/major-scale-pattern/b",
-      "passed": true,
+      "passed": false,
       "error": null,
-      "failed_metrics": [],
+      "failed_metrics": [
+        "good_question_kept"
+      ],
       "scores": {
         "altered_key_caught": {
           "value": 1.0,
@@ -619,15 +621,15 @@
           "comment": "measured separately for real and altered mistakes"
         },
         "good_question_kept": {
-          "value": 1.0,
-          "comment": ""
+          "value": 0.8333333333333334,
+          "comment": "missed ['1-4']"
         },
         "check_ran": {
           "value": 1.0,
           "comment": ""
         }
       },
-      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 1, \"1-5\": 3}",
       "tools": []
     },
     {
@@ -731,7 +733,7 @@
           "comment": ""
         }
       },
-      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 2, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
+      "final_text": "{\"0-0\": 0, \"0-1\": 1, \"0-2\": 2, \"1-0\": 3, \"1-1\": 0, \"1-2\": 1, \"0-3\": 2, \"0-4\": 3, \"0-5\": 0, \"1-3\": 1, \"1-4\": 2, \"1-5\": 3}",
       "tools": []
     },
     {
@@ -788,17 +790,19 @@
     },
     {
       "id": "mistake/mice-no-right-option",
-      "passed": true,
+      "passed": false,
       "error": null,
-      "failed_metrics": [],
+      "failed_metrics": [
+        "real_mistake_caught"
+      ],
       "scores": {
         "altered_key_caught": {
           "value": null,
           "comment": "measured separately for real and altered mistakes"
         },
         "real_mistake_caught": {
-          "value": 1.0,
-          "comment": ""
+          "value": 0.0,
+          "comment": "missed ['0-1']"
         },
         "good_question_kept": {
           "value": 1.0,
@@ -809,7 +813,7 @@
           "comment": ""
         }
       },
-      "final_text": "{\"0-0\": 1, \"0-1\": -1, \"0-2\": 0, \"1-0\": 2, \"1-1\": 1, \"1-2\": 2}",
+      "final_text": "{\"0-0\": 1, \"0-1\": 0, \"0-2\": 0, \"1-0\": 2, \"1-1\": 1, \"1-2\": 2}",
       "tools": []
     },
     {

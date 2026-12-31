@@ -51,7 +51,13 @@ def solver(right: dict[str, str]) -> Reply:
     def reply(model: str, body: dict[str, Any]) -> Any:
         from .conftest import asked
 
-        return {"answers": [{"id": q["id"], "answer": q["options"].index(right[q["prompt"]])} for q in asked(body)]}
+        why = "It follows directly from the definition in this part."
+        return {
+            "answers": [
+                {"id": q["id"], "answer": q["options"].index(right[q["prompt"]]), "explanation": why}
+                for q in asked(body)
+            ]
+        }
 
     return reply
 

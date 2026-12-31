@@ -64,7 +64,7 @@ const OPS = {
   validateLesson: ({ raw, concept }) => validateLesson(raw, concept),
   solve: async ({ lesson }) => {
     const { value, error } = await solveQuestions(ENV, lesson);
-    return { answers: value ? Object.fromEntries(value) : null, error: error ?? null };
+    return { answers: value ? Object.fromEntries([...value].map(([id, { answer }]) => [id, answer])) : null, error: error ?? null };
   },
   write: async ({ plan, concept }) => {
     const { value, error } = await writeLesson(ENV, plan, concept);
