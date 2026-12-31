@@ -1,3 +1,7 @@
+## Product charter
+
+- Decked is a mind gym that educates, revises and tests its users. Read [docs/CHARTER.md](docs/CHARTER.md) before you add or change a feature, and say in its PRD which of the three jobs it serves.
+
 ## README quality
 
 - Make the README useful to a first-time visitor: state what the project does, who it is for, and its current status near the top. Keep claims specific and verifiable.
