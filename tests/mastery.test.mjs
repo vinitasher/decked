@@ -126,6 +126,23 @@ test('a passed quick check counts at once and is reviewed later than a new lesso
     [['teach', 1, undefined], ['question', 1, 'learn'], ['question', 1, 'recap']]);
 });
 
+test('spare questions are kept for tests, and a skill without any is still tested', () => {
+  const lesson = count => ({ questions: Array.from({ length: count }, (_, index) => ({ id: `0-${index}`, objective: 0 })) });
+  const ids = (count, forTest) => {
+    const asked = [];
+    for (let i = 0; i < 8; i++) {
+      const { id } = m.pickQuestion(lesson(count), 0, asked, forTest);
+      if (asked.includes(id)) asked.splice(asked.indexOf(id), 1);
+      asked.push(id);
+    }
+    return asked.sort().join(' ');
+  };
+  assert.deepEqual([ids(6, false), ids(6, true)], ['0-0 0-1 0-2 0-3', '0-4 0-5']);
+  assert.deepEqual([ids(4, false), ids(4, true)], ['0-0 0-1 0-2', '0-3']);
+  assert.deepEqual([ids(3, false), ids(3, true)], ['0-0 0-1 0-2', '0-0 0-1 0-2']);
+  assert.deepEqual([ids(2, false), ids(2, true)], ['0-0 0-1', '0-0 0-1']);
+});
+
 test('questions rotate, least recently asked first', () => {
   const lesson = { questions: ['0-0', '0-1', '0-2', '1-0'].map(id => ({ id, objective: Number(id[0]) })) };
   assert.equal(m.pickQuestion(lesson, 0, []).id, '0-0');

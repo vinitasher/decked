@@ -118,7 +118,8 @@ allowance:
 - Reloading in the middle of a lesson goes on with it. At the daily limit the
   lesson says so and keeps every answer.
 - A test ([PRD](PRDs/mind-gym.md)) asks up to 10 questions, spread over as many concepts
-  as possible. A goal's test covers its learned skills. **Test me** covers
+  as possible. Once a skill has more than three questions, up to two are kept for
+  tests and never asked in lessons or revision. A goal's test covers its learned skills. **Test me** covers
   everything: learned skills, system design cards last answered right, and cards
   the learner wrote, taking turns. Nothing is
   marked or shown until the end; leaving early marks nothing. A miss reopens the

@@ -77,7 +77,8 @@ Repeating a question early never lengthens its schedule.
   mistake.
 - Questions are multiple choice. A skill has up to three for its lesson, and
   gains up to three more once it is revised, if a learner with Pro revises it.
-  After that, reviews repeat the question asked longest ago.
+  Up to two of those are kept for tests. After that, reviews repeat the question
+  asked longest ago.
 
 ## Follow-ups
 
