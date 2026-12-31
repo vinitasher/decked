@@ -9,6 +9,8 @@
    - concepts: { [conceptId]: { goalId, title, objectives, results } }. Keyed by
      concept, not by goal, so a concept learned for one goal counts in the next.
      goalId names the plan whose lesson and questions the results refer to.
+   - tests: marked tests, oldest first: { at, goalId, right, total }. goalId is
+     null for a test across every goal.
 
    Concept status:
    - mastered: every objective was recalled again after spaced gaps.
@@ -35,6 +37,13 @@ const MASTERY = Object.freeze({
   // session that is only review.
   WARMUP_REVIEWS: 4,
   REVIEW_SESSION: 12,
+  // A test: its most questions, the fewest learned skills worth testing, and
+  // the learned skills and days since the last test at which Continue offers one.
+  TEST_QUESTIONS: 10,
+  TEST_MIN: 2,
+  TEST_OFFER_SKILLS: 8,
+  TEST_OFFER_DAYS: 7,
+  TESTS_KEPT: 30,
   // Reviews a day or more away come due this much earlier in the day, so that
   // someone who studies at the same hour finds them together, not one by one.
   EARLY_REVIEW_MS: 3 * 3600000,
@@ -130,7 +139,7 @@ function normalizePlan(value) {
 }
 
 function normalizeLearningState(value) {
-  const state = { goals: [], concepts: {} };
+  const state = { goals: [], concepts: {}, tests: [] };
   if (!_isObject(value)) return state;
   for (const item of Array.isArray(value.goals) ? value.goals : []) {
     const plan = normalizePlan(item);
@@ -152,6 +161,15 @@ function normalizeLearningState(value) {
       results: objectives.map((_, index) => _normalizeResult(entry.results?.[index]))
     };
   }
+  state.tests = (Array.isArray(value.tests) ? value.tests : [])
+    .filter(item => _isObject(item) && Number.isFinite(item.at) && _count(item.total) && _count(item.right) <= _count(item.total))
+    .map(item => ({
+      at: item.at,
+      goalId: _GOAL_ID.test(String(item.goalId)) && item.goalId !== null ? String(item.goalId) : null,
+      right: _count(item.right),
+      total: _count(item.total)
+    }))
+    .slice(-MASTERY.TESTS_KEPT);
   return state;
 }
 
@@ -317,6 +335,45 @@ function dueObjectives(state, goals = state.goals, now = Date.now()) {
     });
   }
   return due.sort((a, b) => b.risk - a.risk);
+}
+
+/* ——— Tests ——— */
+
+/* Every learned skill in the followed goals, due or not, counting a concept
+   that several goals share once. */
+function testableObjectives(state, goals = state.goals) {
+  const ids = new Set(goals.flatMap(goal => goal.concepts.map(concept => concept.id)));
+  return [...ids].flatMap(conceptId => (state.concepts[conceptId]?.results || [])
+    .map((result, objective) => ({ conceptId, objective, passed: isObjectivePassed(result) }))
+    .filter(item => item.passed)
+    .map(({ objective }) => ({ conceptId, objective })));
+}
+
+/* A random test that covers as many concepts as it can: one skill from each
+   before a second from any. */
+function buildTest(state, goals = state.goals, count = MASTERY.TEST_QUESTIONS, rng = Math.random) {
+  const shuffled = testableObjectives(state, goals)
+    .map(item => ({ item, order: rng() })).sort((a, b) => a.order - b.order).map(({ item }) => item);
+  const seen = {};
+  return shuffled
+    .map(item => ({ item, round: seen[item.conceptId] = (seen[item.conceptId] || 0) + 1 }))
+    .sort((a, b) => a.round - b.round)
+    .slice(0, count)
+    .map(({ item }) => item);
+}
+
+/* Keep a marked test. Returns the previous one with the same scope, or null. */
+function recordTest(state, { goalId = null, right, total, now = Date.now() }) {
+  const previous = state.tests.filter(item => item.goalId === goalId).pop() || null;
+  state.tests = [...state.tests, { at: now, goalId, right, total }].slice(-MASTERY.TESTS_KEPT);
+  return previous;
+}
+
+/* Whether enough was learned, and enough time has passed, to offer a test. */
+function isTestDue(state, now = Date.now()) {
+  const last = state.tests[state.tests.length - 1];
+  return testableObjectives(state).length >= MASTERY.TEST_OFFER_SKILLS
+    && (!last || now - last.at >= MASTERY.TEST_OFFER_DAYS * 86400000);
 }
 
 /* When the next review of a goal arrives, or null. */

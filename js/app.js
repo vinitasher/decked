@@ -2525,8 +2525,8 @@ const APP = {
     return `Your path: ${parts.join(' · ')}. ${next}.`;
   },
 
-  /* The one next thing to do, across every subject: revision first, then the
-     newest goal, then system design practice. A backlog of due cards takes one
+  /* The one next thing to do, across every subject: revision first, then a
+     weekly test of what was learned, then the newest goal, then system design practice. A backlog of due cards takes one
      session a day, so it cannot hold a goal back. */
   _nextUp() {
     const goals = this._learning?.().goals || [];
@@ -2539,6 +2539,9 @@ const APP = {
     const today = new Date().toISOString().slice(0, 10);
     const practicedToday = Object.values(this.profile.topicScores || {}).some(score => score?.daysSpanned?.includes?.(today));
     if (cards && !practicedToday) return reviseCards;
+    if (goals.length && isTestDue(this._learning())) {
+      return { label: 'Test yourself on what you have learned', run: () => this.startLearnTest() };
+    }
     for (const goal of goals) {
       const step = this._learnStep(goal);
       if (step.type !== 'learn') continue;
@@ -2584,6 +2587,8 @@ const APP = {
     const today = gameToday();
     const quests = this._dailyQuests(game);
     const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    // First-time visitors have nothing to revise or test yet.
+    document.getElementById('gym')?.classList[this._profileHasData() ? 'remove' : 'add']('hidden');
     set('game-next-up', `Up next: ${this._nextUp().label}`);
     set('game-rank', `Rank ${level} · ${rank.label}`);
     set('game-xp-today', `${xpToday(game, today)} XP today`);

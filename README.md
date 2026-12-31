@@ -1,17 +1,24 @@
 # Decked
 
-**Learn any concept, in any subject, from the ground up.**
+**A gym for your mind: learn, revise and test yourself on anything.**
 
 [Open Decked](https://decked.pages.dev)
 
-Name something you want to understand. Decked breaks it into the ideas it depends on, teaches the ones you do not know yet, tests each one, and brings all of them back with spaced repetition until you have mastered the whole concept. Status: beta.
+Decked does three things, in any subject ([charter](docs/CHARTER.md)):
+
+- **Learn.** Name a concept. Decked breaks it into the ideas it depends on and teaches the ones you do not know yet.
+- **Revise.** Spaced repetition brings each idea back before you are likely to forget it.
+- **Test.** Take a test with no hints on what you have learned. Anything you miss goes back into your lessons.
+
+Status: beta.
 
 ### How it works
 
 1. Name a concept, such as photosynthesis, Bayes' theorem or inflation.
 2. Follow its path. Take a quick check to skip what you already know.
 3. Learn one idea at a time: an explanation, an example, then questions.
-4. Press **Continue** each day. It picks revision first, then your next lesson.
+4. Press **Continue** each day. It picks revision first, then your next lesson, and a test about once a week.
+5. Press **Test me** whenever you want to know where you stand.
 
 ### What you get
 
@@ -107,6 +114,11 @@ allowance:
   a misspelled name suggests the ready-made path it resembles.
 - Reloading in the middle of a lesson goes on with it. At the daily limit the
   lesson says so and keeps every answer.
+- A test ([PRD](PRDs/mind-gym.md)) asks up to 10 questions on learned skills, from one
+  goal or all of them, spread over as many concepts as possible. Nothing is
+  marked or shown until the end; leaving early marks nothing. A miss reopens the
+  skill's lesson, and a right answer counts as a spaced recall only when the
+  skill was due. The last 30 scores are kept with the profile.
 - Reviews a day or more away come due three hours early, so that someone who
   studies at the same hour each day finds them together.
 
@@ -114,7 +126,9 @@ allowance:
 - The home screen leads with one **Continue** action that names what is next,
   today's three quests, XP (today, this week, total), and day streak. Continue
   picks due ideas from learning goals, then due practice cards (one session a
-  day), then the next lesson of the newest goal, then system design practice.
+  day), then a test (a week after the last one, once 8 skills are learned), then
+  the next lesson of the newest goal, then system design practice. Below it,
+  **Learn**, **Revise** and **Test** can each be started directly.
   A learner with nothing started is asked to pick a concept. Secondary tools
   sit in the collapsed **More** menu.
 - XP comes only from recorded events: 10 × difficulty per correct answer

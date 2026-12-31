@@ -1,7 +1,7 @@
 {
   "name": "Decked",
   "short_name": "Decked",
-  "description": "Learn any concept, in any subject. Decked breaks it into what it depends on, teaches each part, and keeps it fresh with spaced repetition.",
+  "description": "A gym for your mind. Learn any concept in any subject, revise it before you forget it, and test what you really know.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

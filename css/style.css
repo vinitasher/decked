@@ -1090,7 +1090,6 @@ html.native-app button, html.native-app .btn { -webkit-user-select: none; user-s
 .learn-form { display: flex; gap: 10px; }
 .learn-form input { flex: 1 1 auto; min-width: 0; padding: 12px 14px; border: 1px solid var(--card-border); border-radius: 10px; background: var(--bg); color: var(--fg); font: inherit; }
 .learn-home .learn-home-note, .learn-hint, .learn-disclaimer { margin: 10px 0 0; color: var(--muted-text); font-size: 0.8rem; }
-#learn-review-btn { margin-top: 14px; }
 .learn-goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin: 14px 0 0; list-style: none; }
 .learn-subject { margin-top: 18px; }
 .learn-subject h3 { margin: 0; color: var(--heading); font-size: 0.95rem; }
@@ -1143,6 +1142,7 @@ html.native-app button, html.native-app .btn { -webkit-user-select: none; user-s
 .learn-options { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
 .learn-option { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--card-border); border-radius: 12px; background: var(--card-bg); color: var(--fg); font: inherit; line-height: 1.45; text-align: left; cursor: pointer; }
 .learn-option:hover:not(:disabled) { border-color: var(--primary); }
+.learn-option.selected { border-color: var(--primary); background: var(--primary-bg); }
 .learn-option:disabled { cursor: default; }
 .learn-option.correct { border-color: var(--success); background: var(--success-bg); }
 .learn-option.incorrect { border-color: var(--danger); background: var(--danger-bg); }
@@ -1151,10 +1151,28 @@ html.native-app button, html.native-app .btn { -webkit-user-select: none; user-s
 .learn-feedback p { margin: 8px 0 0; }
 .learn-feedback summary { margin-top: 12px; color: var(--primary); cursor: pointer; font-weight: 600; }
 .learn-mastered { padding: 14px 16px; background: var(--success-bg); border-radius: 12px; font-weight: 700; }
+#learn-session-content .learn-test-concepts { list-style: none; line-height: 1.7; }
+.learn-test-answers { margin-top: 16px; }
+.learn-test-answers summary { color: var(--primary); cursor: pointer; font-weight: 600; }
+.learn-test-answers ol { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
 .learn-loading { height: 6px; overflow: hidden; background: var(--topic-bar-bg); border-radius: 3px; }
 .learn-loading span { display: block; width: 35%; height: 100%; background: var(--primary); border-radius: 3px; animation: learn-loading 1.4s ease-in-out infinite alternate; }
 @keyframes learn-loading { from { transform: translateX(0); } to { transform: translateX(186%); } }
 @media (prefers-reduced-motion: reduce) { .learn-loading span { width: 100%; animation: none; opacity: 0.5; } }
+
+/* The three things to do here: learn, revise, test */
+.gym { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0; }
+.gym.hidden { display: none; }
+.gym-station { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px; border: 1px solid var(--card-border); border-radius: 14px; background: var(--card-bg); }
+.gym-station h2 { margin: 0; font-size: 1.05rem; }
+.gym-station p { flex: 1; margin: 0; color: var(--muted-text); font-size: 0.86rem; line-height: 1.45; }
+@media (max-width: 640px) {
+  .gym { grid-template-columns: 1fr; gap: 8px; }
+  .gym-station { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 14px; }
+  .gym-station .btn { grid-column: 2; grid-row: 1 / 3; align-self: center; margin: 0; }
+}
+.intro-pillars { position: relative; z-index: 1; display: grid; gap: 6px; max-width: 68ch; margin: 0; padding: 0; color: #c5d2e8; font-size: 0.92rem; line-height: 1.5; list-style: none; }
+.intro-pillars strong { color: #f8fbff; }
 
 /* A subject that ships with Decked, below the learner's own goals */
 .subject-home { margin: 0 0 20px; padding: 18px; border: 1px solid var(--card-border); border-radius: 14px; background: var(--card-bg); }
