@@ -36,6 +36,10 @@ jobs either.
 - Test questions count toward the free daily allowance. A test is shortened to
   what is left of it.
 - Tests use questions that lessons already have and never call the AI provider.
+- Once a skill has more than three questions, up to two are kept for tests, so a
+  score does not come from remembering an answer. An AI-written lesson has them
+  after a learner with Pro revised it; until then a test asks the question seen
+  longest ago. The price is that revision has fewer questions to rotate.
 - Own cards can be tested before they are practiced: whoever wrote the answer is
   expected to know it. They stay out of the system design rank, as in practice.
 - System design explanations name options by letter, so the results list every

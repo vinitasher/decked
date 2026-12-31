@@ -40,6 +40,10 @@ const MASTERY = Object.freeze({
   // A test: its most questions, the fewest learned skills or cards worth
   // testing, and how many of them and days since the last test at which Continue offers one.
   TEST_QUESTIONS: 10,
+  // Questions per skill that only tests ask, once lessons and revision have
+  // enough of their own.
+  TEST_ONLY_QUESTIONS: 2,
+  PRACTICE_QUESTIONS: 3,
   TEST_MIN: 2,
   TEST_OFFER_SKILLS: 8,
   TEST_OFFER_DAYS: 7,
@@ -435,8 +439,13 @@ function lessonSteps(entry, conceptId) {
   return steps;
 }
 
-/* Pick the question for an objective that was asked least recently. */
-function pickQuestion(lesson, objective, asked = []) {
-  const questions = lesson.questions.filter(question => question.objective === objective);
+/* Pick the question for an objective that was asked least recently. The last ones
+   are kept for tests, so that a score shows understanding and not a remembered
+   answer. A skill without spare questions is tested with the others. */
+function pickQuestion(lesson, objective, asked = [], forTest = false) {
+  const all = lesson.questions.filter(question => question.objective === objective);
+  const kept = Math.max(0, Math.min(MASTERY.TEST_ONLY_QUESTIONS, all.length - MASTERY.PRACTICE_QUESTIONS));
+  const practice = all.length - kept;
+  const questions = forTest && kept ? all.slice(practice) : all.slice(0, forTest ? all.length : practice);
   return [...questions].sort((a, b) => asked.indexOf(a.id) - asked.indexOf(b.id))[0] || null;
 }

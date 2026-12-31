@@ -765,7 +765,7 @@ Object.assign(APP, {
     // Re-rendering a step (for example after a sync) must not change it.
     if (!step.question) {
       step.question = step.card ? this._cardQuestion(step.card)
-        : pickQuestion(lesson, step.objective, entry?.results[step.objective]?.asked);
+        : pickQuestion(lesson, step.objective, entry?.results[step.objective]?.asked, step.mode === 'test');
       step.options = shuffledOptions(step.question.options.map((text, index) => ({ text, index })), this._optionRng);
     }
     const { question, options, chosen } = step;
