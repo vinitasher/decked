@@ -157,7 +157,7 @@ Object.assign(APP, {
         try {
           lesson = await this._learnFetch('lesson', { goal: goalId, concept: conceptId });
         } catch (error) {
-          if (copy) return copy;
+          if (copy?.checked) return copy;
           // A plan written seconds ago may not have reached this server yet.
           if (error.code !== 'plan_missing' || attempt >= 4) throw error;
           await new Promise(resolve => setTimeout(resolve, 3000 * (attempt + 1)));
@@ -512,7 +512,9 @@ Object.assign(APP, {
       const result = entry?.results[index];
       const [mark, text] = status === 'known' || isObjectiveMastered(result) ? ['★', 'mastered']
         : isObjectivePassed(result) ? ['✓', 'passed'] : ['○', 'not passed yet'];
-      return `<li><span aria-hidden="true">${mark}</span> ${this._escapeHtml(objective)}<span class="sr-only"> (${text})</span></li>`;
+      const waiting = status !== 'known' && isObjectivePassed(result) && !result.freshCorrect
+        && result.spaced >= MASTERY.SPACED_RECALLS;
+      return `<li><span aria-hidden="true">${mark}</span> ${this._escapeHtml(objective)}<span class="sr-only"> (${text})</span>${waiting ? ' · Mastery needs a correct first attempt on a new question.' : ''}</li>`;
     }).join('');
     const needs = missing.length
       ? `Learn first: ${missing.map(titleOf).join(', ')}`
@@ -770,6 +772,14 @@ Object.assign(APP, {
     }
     const { question, options, chosen } = step;
     if (step.mode === 'test') { el.innerHTML = this._learnTestQuestionHtml(session, step); return; }
+    if (step.mode === 'review' && !step.revealed && chosen === undefined) {
+      el.innerHTML = `<span class="eyebrow">Revision · Recall</span>
+        <h1 class="learn-question" tabindex="-1">${this._escapeHtml(question.prompt)}</h1>
+        <label for="learn-recall">Write your answer and explain why. Compare it with the explanation afterwards. Only your choice is scored.</label>
+        <textarea id="learn-recall" rows="4" maxlength="1500" style="width:100%;font:inherit" oninput="APP._saveRecall(this.value)">${this._escapeHtml(step.recall || '')}</textarea>
+        <div class="learn-actions"><button type="button" class="btn btn-primary" onclick="APP._showChoices()">Show choices</button></div>`;
+      return;
+    }
     const answered = chosen !== undefined;
     const correct = chosen === question.correct;
     const optionHtml = options.map(({ text, index }, position) => {
@@ -784,11 +794,25 @@ Object.assign(APP, {
       </div>`;
     el.innerHTML = `<span class="eyebrow">${LEARN_MODE_LABELS[step.mode]} · ${this._escapeHtml(lesson.title)}</span>
       <h1 class="learn-question" tabindex="-1">${this._escapeHtml(question.prompt)}</h1>
+      ${step.recall ? `<p>Your explanation · ${this._escapeHtml(step.recall)}</p>` : ''}
       <div class="learn-options">${optionHtml}</div>
       ${feedback}
       <div class="learn-actions">${answered
         ? '<button type="button" id="learn-next-btn" class="btn btn-primary" onclick="APP.nextLearnStep()">Next →</button><button type="button" class="btn btn-sm btn-outline" onclick="APP.reportLearnContent()">Report a mistake</button>'
         : '<button type="button" class="btn btn-sm btn-outline" onclick="APP.answerLearnQuestion(-1)">I don’t know yet</button>'}</div>`;
+  },
+
+  _saveRecall(value) {
+    const session = this._learnSession;
+    session.steps[session.index].recall = value;
+  },
+
+  _showChoices() {
+    const session = this._learnSession;
+    const step = session.steps[session.index];
+    step.revealed = true;
+    this._renderLearnQuestion(document.getElementById('learn-session-content'), session, step);
+    document.querySelector('.learn-question')?.focus();
   },
 
   /* A practice card in the shape of a lesson question. */
@@ -1085,6 +1109,7 @@ document.addEventListener('keydown', event => {
   if (/^(input|textarea|select)$/i.test(event.target?.tagName || '')) return;
   const session = APP._learnSession;
   const step = session?.steps[session.index];
+  if (step?.mode === 'review' && !step.revealed) return;
   const option = step?.options?.[Number(event.key) - 1];
   if (option && (step.chosen === undefined || step.mode === 'test')) APP.answerLearnQuestion(option.index);
   // The heading has the focus while a lesson page is read, so Enter turns it.

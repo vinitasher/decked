@@ -302,6 +302,13 @@ test('the home screen offers learning, revision and a test, each when there is s
   assert.match(element('gym-revise-note').textContent, /^1 idea due now/);
   await app.openGymStation('revise');
   assert.equal(app._learnSession.mode, 'review');
+  const content = element('learn-session-content');
+  assert.match(content.innerHTML, /learn-recall/);
+  assert.doesNotMatch(content.innerHTML, /learn-option/);
+  app._saveRecall('My reasoning');
+  app._showChoices();
+  assert.match(content.innerHTML, /My reasoning/);
+  assert.match(content.innerHTML, /learn-option/);
   await app.openGymStation('test');
   assert.equal(app._learnSession.mode, 'test');
 });

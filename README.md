@@ -18,7 +18,15 @@ Status: beta.
 2. Follow its path. Take a quick check to skip what you already know.
 3. Learn one idea at a time: an explanation, an example, then questions.
 4. Press **Continue** each day. It picks revision first, then your next lesson, and a test about once a week.
+   During revision, you can write an answer and explain why before revealing
+   the choices. Only the choice is scored. Compare your reasoning with the
+   explanation after answering.
 5. Press **Test me** whenever you want to know where you stand.
+
+Mastering a lesson skill requires two successful spaced recalls and at least
+one correct first attempt on a question for that skill. This can happen during
+initial study. If you miss every new question, you can keep revising, but
+mastery waits for a new question. Previously earned mastery carries over.
 
 ### What you get
 
@@ -94,7 +102,8 @@ allowance:
   checks verify structure, prerequisite order and question coverage, not
   factual accuracy.
 - Every new lesson is solved a second time without its answer key, and
-  questions where the two answers differ are dropped. Learners see the
+  questions where the two answers differ are dropped. If the solver is
+  unavailable, the lesson stays pending until its answers can be checked. Learners see the
   explanation from that second solve, not the writer's. It also says what the
   most tempting wrong option gets wrong. Lessons stored before
   this check are checked when a learner next opens them, and lessons whose

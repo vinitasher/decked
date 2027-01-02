@@ -41,7 +41,7 @@ systematically until everything about it is known.
 | Term | Rule |
 | --- | --- |
 | Passed | 2 correct answers in a row, or 1 in a quick check. |
-| Mastered | Passed, then recalled in 2 reviews on or after their due time. |
+| Mastered | Passed, then recalled in 2 due reviews, with a correct first attempt on at least one question at any stage. |
 | Slipped | Any wrong answer. The objective must be passed and recalled again. |
 | Percent mastered | A passed objective counts half, a mastered one whole. |
 
@@ -75,7 +75,12 @@ Repeating a question early never lengthens its schedule.
   caught three of four flawed questions that the model once wrote.
   Facts in the lesson text are not checked. Every lesson step has Report a
   mistake.
-- Questions are multiple choice. A skill has up to three for its lesson, and
+- **Learn** withholds generated lessons until the answer check succeeds.
+  **Revise** offers a written answer and explanation before showing options.
+  The learner compares their reasoning with feedback. **Test** still scores
+  choices only. A repeated question can maintain recall but cannot supply
+  missing first-attempt evidence.
+- Scored questions are multiple choice. A skill has up to three for its lesson, and
   gains up to three more once it is revised, if a learner with Pro revises it.
   After that, reviews repeat the question asked longest ago.
 

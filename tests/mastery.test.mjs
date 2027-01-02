@@ -9,7 +9,7 @@ import { rawPlan } from './helpers/learn-content.mjs';
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const context = vm.createContext({});
 vm.runInContext(`${await read('../js/srs.js')}\n${await read('../js/mastery.js')}
-globalThis.m = { MASTERY, normalizeLearningState, addGoal, removeGoal, ensureConcept, classifyGoal, goalProgress,
+globalThis.m = { isObjectiveMastered, MASTERY, normalizeLearningState, addGoal, removeGoal, ensureConcept, classifyGoal, goalProgress,
   recordObjectiveAnswer, dueObjectives, nextStep, lessonSteps, pickQuestion, pendingObjectives,
   testableObjectives, buildTest, recordTest, isTestDue };`, context);
 const { m } = context;
@@ -26,8 +26,8 @@ function start() {
 function learn(state, goal, id, now = T0) {
   const entry = m.ensureConcept(state, goal, id);
   entry.results.forEach((_, objective) => {
-    m.recordObjectiveAnswer(entry, objective, { correct: true, now });
-    m.recordObjectiveAnswer(entry, objective, { correct: true, now });
+    m.recordObjectiveAnswer(entry, objective, { correct: true, questionId: String(now), now });
+    m.recordObjectiveAnswer(entry, objective, { correct: true, questionId: String(now), now });
   });
   return entry;
 }
@@ -90,7 +90,7 @@ test('a goal is done only when every objective was recalled after spaced gaps', 
     if (step.type === 'wait') { now = step.until; continue; }
     assert.equal(step.type, 'review');
     for (const { conceptId, objective } of step.reviews) {
-      m.recordObjectiveAnswer(state.concepts[conceptId], objective, { correct: true, now });
+      m.recordObjectiveAnswer(state.concepts[conceptId], objective, { correct: true, questionId: String(now), now });
     }
   }
   assert.equal(m.goalProgress(m.classifyGoal(goal, state)).percent, 100);
@@ -200,4 +200,18 @@ test('marked tests are kept, compared by scope, and offered weekly', () => {
   assert.equal(m.isTestDue(state, enough, T0 + 7 * DAY), true);
   assert.deepEqual(plain(m.normalizeLearningState(plain(state))), plain(state));
   assert.deepEqual(plain(m.normalizeLearningState({ tests: [null, { at: 1, right: 3, total: 2 }, { at: 1, right: 0, total: 0 }] }).tests), []);
+});
+
+test('spaced repeats alone cannot earn mastery, even across a save', () => {
+  const { state, goal } = start();
+  const entry = m.ensureConcept(state, goal, 'light-energy');
+  m.recordObjectiveAnswer(entry, 0, { correct: false, questionId: 'a', now: T0 });
+  for (let i = 0; i < 4; i++) {
+    m.recordObjectiveAnswer(entry, 0, { correct: true, questionId: 'a', now: entry.results[0].nextReviewAt });
+  }
+  const saved = m.normalizeLearningState(plain(state)).concepts['light-energy'];
+  assert.equal(saved.results[0].spaced, 2);
+  assert.equal(m.isObjectiveMastered(saved.results[0]), false);
+  m.recordObjectiveAnswer(saved, 0, { correct: true, questionId: 'b', now: saved.results[0].nextReviewAt });
+  assert.equal(m.isObjectiveMastered(saved.results[0]), true);
 });
