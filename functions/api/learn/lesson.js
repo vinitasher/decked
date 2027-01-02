@@ -38,6 +38,8 @@ export async function onRequestGet(context) {
   const starter = starterLesson(goalId, conceptId);
   if (starter) return learnResponse(starter);
 
+  const pending = () => learnResponse({ code: 'verification_pending',
+    error: 'We could not verify this lesson yet. Please try again later.' }, 503);
   const key = lessonKey(goalId, conceptId);
   const cached = await readCachedJson(env, key);
 
@@ -52,8 +54,9 @@ export async function onRequestGet(context) {
   const plan = await readCachedJson(env, planKey(goalId));
   const concept = plan?.concepts.find(item => item.id === conceptId);
   if (cached) {
-    if (!concept) return learnResponse(cached);
+    if (!concept) return cached.checked ? learnResponse(cached) : pending();
     const lesson = cached.checked ? cached : await checkedOnce(env, plan, concept, cached);
+    if (!lesson.checked) return pending();
     const extend = params.get('more') === '1' && lesson.checked && !lesson.extended
       && (await resolveEntitlement(env, request, 'learn')).pro;
     return learnResponse(extend ? await extendedOnce(env, plan, concept, lesson) : lesson);
@@ -67,7 +70,7 @@ export async function onRequestGet(context) {
   const result = await writeLesson(env, plan, concept);
   if (!result.value) return learnResponse({ error: 'Writing this lesson is temporarily unavailable' }, 503);
   await env.WIKI_CACHE.put(key, JSON.stringify(result.value));
-  return learnResponse(result.value);
+  return result.value.checked ? learnResponse(result.value) : pending();
 }
 
 /* Improve a stored lesson and keep the result, or return it as it is. The marker

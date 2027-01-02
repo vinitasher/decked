@@ -214,15 +214,17 @@ test('a question whose answer key does not survive solving is dropped', async ()
   });
 });
 
-test('a stored lesson stays available when its check fails, and is not retried on every visit', async () => {
+test('a stored lesson is withheld when its check fails, and is not retried on every visit', async () => {
   const plan = validatePlan(rawPlan(), meta);
   const stored = validateLesson(rawLesson(plan.concepts[2]), plan.concepts[2]);
   const cache = kv({ 'learn:v1:plan:leaf-energy': JSON.stringify(plan), 'learn:v1:lesson:leaf-energy:light-reactions': JSON.stringify(stored) });
   const path = '/api/learn/lesson?goal=leaf-energy&concept=light-reactions';
   await withProvider([500], async calls => {
-    assert.deepEqual(await (await call(lessonRequest, path, { cache, pro: false })).json(), stored);
+    const response = await call(lessonRequest, path, { cache, pro: false });
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).code, 'verification_pending');
     const attempts = calls.length;
-    assert.equal((await call(lessonRequest, path, { cache, pro: false })).status, 200);
+    assert.equal((await call(lessonRequest, path, { cache, pro: false })).status, 503);
     assert.equal(calls.length, attempts);
   });
 });

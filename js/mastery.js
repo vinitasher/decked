@@ -74,6 +74,9 @@ function _normalizeResult(value) {
   return {
     streak: _count(value.streak),
     spaced: _count(value.spaced),
+    // Keep already earned mastery when upgrading a legacy profile.
+    freshCorrect: value.freshCorrect === true || (value.freshCorrect === undefined
+      && isObjectivePassed(value) && value.spaced >= MASTERY.SPACED_RECALLS),
     right: _count(value.right),
     wrong: _count(value.wrong),
     stability: Number.isFinite(value.stability) ? Math.max(0.1, value.stability) : 0.1,
@@ -212,7 +215,7 @@ function isObjectivePassed(result) {
 }
 
 function isObjectiveMastered(result) {
-  return isObjectivePassed(result) && result.spaced >= MASTERY.SPACED_RECALLS;
+  return isObjectivePassed(result) && result.freshCorrect && result.spaced >= MASTERY.SPACED_RECALLS;
 }
 
 /* Objectives of a concept that still have to be taught or firmed up. */
@@ -291,9 +294,11 @@ function goalProgress(classified) {
 function recordObjectiveAnswer(entry, objective, { correct, questionId, check = false, now = Date.now() }) {
   const before = entry.results[objective];
   const result = before || {
-    streak: 0, spaced: 0, right: 0, wrong: 0, stability: 0.1, difficulty: 0.5, nextReviewAt: now, asked: []
+    streak: 0, spaced: 0, freshCorrect: false, right: 0, wrong: 0, stability: 0.1, difficulty: 0.5, nextReviewAt: now, asked: []
   };
   const due = !before || result.nextReviewAt <= now;
+  // Lessons have at most seven questions per objective, all retained in asked.
+  if (correct && questionId && !result.asked.includes(questionId)) result.freshCorrect = true;
   if (questionId) result.asked = [...result.asked.filter(id => id !== questionId), questionId].slice(-8);
   if (correct) {
     const recalled = isObjectivePassed(result) && due;
